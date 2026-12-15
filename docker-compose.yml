@@ -1,0 +1,20 @@
+name: brightforth
+services:
+  mongo:
+    image: mongo:7
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    ports: ["127.0.0.1:27027:27017"]
+    volumes: ["mongo-data:/data/db"]
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'localhost:27017'}]}).ok }\""]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+  livekit:
+    image: livekit/livekit-server:latest
+    network_mode: host
+    environment:
+      LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+    command: ["--bind", "0.0.0.0", "--node-ip", "127.0.0.1"]
+volumes:
+  mongo-data:
