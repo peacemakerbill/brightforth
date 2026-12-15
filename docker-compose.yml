@@ -15,6 +15,13 @@ services:
     network_mode: host
     environment:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
+      # Away from LiveKit's defaults (7880, 7881, 7882) so other projects can run theirs.
+      LIVEKIT_CONFIG: |
+        port: 9107
+        rtc:
+          tcp_port: 9108
+          udp_port: 9109
+          use_external_ip: false
     command: ["--bind", "0.0.0.0", "--node-ip", "127.0.0.1"]
 volumes:
   mongo-data:

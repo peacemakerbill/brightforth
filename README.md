@@ -741,3 +741,14 @@ cd ../brightforth-flutter-frontend && flutter run -d chrome
 ```
 
 The admin login is in `brightforth-auth-service/.env` (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
+
+## Local ports
+
+| What | Port |
+|---|---|
+| Auth, social, messenger, funding, wallet, AI | 9101 to 9106 (each has a console at `/console`) |
+| LiveKit signalling | 9107 |
+| LiveKit media over TCP | 9108 |
+| LiveKit media over UDP | 9109 |
+| MongoDB | 27027 |
+| Flutter web app | 2000 |
