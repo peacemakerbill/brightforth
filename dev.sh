@@ -7,10 +7,10 @@ LOGS="$HERE/logs"; mkdir -p "$LOGS"
 SERVICES=(auth social messenger funding wallet ai)
 case "${1:-start}" in
   start)
-    (cd "$HERE" && docker compose up -d)
+    (cd "$HERE" && docker compose up -d livekit)
     echo -n "Waiting for MongoDB "
     for _ in $(seq 60); do
-      (cd "$HERE" && docker compose ps mongo | grep -q '(healthy)') && break
+      (exec 3<>/dev/tcp/127.0.0.1/27017) 2>/dev/null && break
       echo -n "."; sleep 2
     done; echo
     for s in "${SERVICES[@]}"; do
