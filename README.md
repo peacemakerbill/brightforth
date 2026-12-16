@@ -94,7 +94,7 @@ for r in brightforth brightforth-{auth,social,messenger,funding,wallet,ai}-servi
 done
 ```
 
-**2. Create the `.env` files** from each `.env.example`. `JWT_SECRET` and `INTERNAL_API_KEY` must be identical across all six services, and the LiveKit key and secret must match between `brightforth` and the messenger service. If you set the project up with `brightforth-1-install.sh`, this is already done.
+**2. Create the `.env` files** from each `.env.example`. `INTERNAL_API_KEY` must be identical across all six services, every service needs the same `JWT_PUBLIC_KEY` (only auth has `JWT_PRIVATE_KEY`), and the LiveKit key and secret must match between `brightforth` and the messenger service. If you set the project up with `brightforth-1-install.sh`, this is already done.
 
 **3. Start the backend** (terminal 1)
 ```bash
