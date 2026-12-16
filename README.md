@@ -5,9 +5,9 @@
 
 <div align="center">
 
-![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white) ![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white) ![Flutter 3](https://img.shields.io/badge/Flutter-3-02569B?style=for-the-badge&logo=flutter&logoColor=white) ![MongoDB 7](https://img.shields.io/badge/MongoDB-7-47A248?style=for-the-badge&logo=mongodb&logoColor=white) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white) ![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white) ![Flutter 3](https://img.shields.io/badge/Flutter-3-02569B?style=for-the-badge&logo=flutter&logoColor=white) ![MongoDB 8](https://img.shields.io/badge/MongoDB-8-47A248?style=for-the-badge&logo=mongodb&logoColor=white) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 
-![Microservices 6](https://img.shields.io/badge/Microservices-6-C9A84C?style=flat-square) ![Payments M-Pesa Daraja](https://img.shields.io/badge/Payments-M--Pesa_Daraja-00A651?style=flat-square) ![Calls LiveKit](https://img.shields.io/badge/Calls-LiveKit-1A3C34?style=flat-square&logo=webrtc&logoColor=white) ![Status early development](https://img.shields.io/badge/Status-early_development-2E6B5B?style=flat-square)
+![Microservices 6](https://img.shields.io/badge/Microservices-6-FF5A36?style=flat-square) ![Payments M-Pesa Daraja](https://img.shields.io/badge/Payments-M--Pesa_Daraja-00A651?style=flat-square) ![Calls LiveKit](https://img.shields.io/badge/Calls-LiveKit-101014?style=flat-square&logo=webrtc&logoColor=white) ![Status early development](https://img.shields.io/badge/Status-early_development-2A2A33?style=flat-square)
 
 [Quick start](#quick-start)  ·  [Services](#services)  ·  [Architecture](#architecture)  ·  [Ports](#ports)  ·  [Full product plan](docs/PLAN.md)
 
@@ -43,7 +43,7 @@ flowchart TB
     APP --> AUTH & SOCIAL & MSG & FUND & WALLET & AI
     FUND -->|is the owner verified?| AUTH
     FUND -->|contribute, release, refund| WALLET
-    AUTH & SOCIAL & MSG & FUND & WALLET --> DB[(MongoDB :27027)]
+    AUTH & SOCIAL & MSG & FUND & WALLET --> DB[(MongoDB :27017)]
     MSG --> LK[LiveKit :9107]
     WALLET --> MPESA[Safaricom Daraja]
     AI --> LLM[Anthropic or OpenAI]
@@ -127,7 +127,7 @@ Open **http://localhost:2000**.
 | LiveKit signalling | `9107` |
 | LiveKit media, TCP | `9108` |
 | LiveKit media, UDP | `9109` |
-| MongoDB | `27027` |
+| MongoDB | `27017` |
 
 
 <img src="docs/assets/divider.svg" width="100%" alt=""/>
@@ -158,7 +158,7 @@ Open **http://localhost:2000**.
 
 ```text
 brightforth
-├── docker-compose.yml   MongoDB replica set and LiveKit
+├── docker-compose.yml   LiveKit for audio and video calls
 ├── dev.sh               start, stop and check all services
 ├── .env.example         LiveKit key and secret
 └── docs
