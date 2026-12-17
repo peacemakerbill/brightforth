@@ -105,7 +105,7 @@ Then edit them:
 | `brightforth-auth-service/.env` | also `JWT_PRIVATE_KEY`, `KYC_HASH_PEPPER` (`openssl rand -hex 32`), `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
 | `brightforth/.env` and `brightforth-messenger-service/.env` | the same LiveKit key and secret in both |
 | `brightforth-ai-service/.env` | `AI_API_KEY`, if you want the AI features |
-| `brightforth-wallet-service/.env` | leave `WALLET_DEV_TOPUP=true` to test payments with fake money. Paybill payments, payouts and the name check need the `MPESA_` values, which its README explains |
+| `brightforth-wallet-service/.env` | fund test wallets with the finance console, which can credit a wallet by hand (`POST /api/v1/admin/wallet/wallets/{userId}/credit`). Every balance is in USD. M-Pesa deposits are typed in KES and converted. Card, PayPal, Flutterwave and crypto need your own sandbox keys and a public `PUBLIC_URL`. Paybill payments, payouts and the name check need the `MPESA_` values, which its README explains |
 | `brightforth-c2b-hakikisha-service/.env` | `HAKIKISHA_SHORTCODE` (the same number as `MPESA_PAYBILL` in the wallet), and a `HAKIKISHA_USERNAME` and `HAKIKISHA_PASSWORD` of your choosing. The password is at least 16 characters. You give both to Safaricom. You can leave the service out until you take paybill payments |
 
 ### 6. Start the backend
@@ -256,7 +256,7 @@ Voice and video need a LiveKit server with TURN. Follow [the LiveKit guide](http
 - [ ] `https://auth.example.com/health` responds
 - [ ] `https://auth.example.com/internal/revocations` returns 404
 - [ ] `ALLOWED_ORIGINS` is `https://app.example.com` on every service
-- [ ] `CONSOLE_ENABLED=false`, `MAIL_LOG_CODES=false`, `WALLET_DEV_TOPUP=false`
+- [ ] `CONSOLE_ENABLED=false`, `MAIL_LOG_CODES=false`
 - [ ] SMTP is configured, so people receive their activation codes
 - [ ] Database backups run, and you have restored one
 - [ ] `KYC_HASH_PEPPER` and the JWT private key are backed up somewhere other than this server

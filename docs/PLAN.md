@@ -78,7 +78,7 @@ These rules are non-negotiable and shape the whole design:
 **Funding**
 - Project campaigns with budget breakdown, milestones, pitch video
 - Debt relief campaigns (school fees arrears, hospital bills, business loans, rent arrears)
-- One-off, recurring and matched donations ("I'll match every KES 100 up to KES 50,000")
+- One-off, recurring and matched donations ("I'll match every USD 100 up to USD 50,000")
 - Group sponsorship circles (10 sponsors adopt one project)
 - In-kind support: laptops, tools, stock, office space
 - Mentorship and jobs alongside money
@@ -352,7 +352,7 @@ Each user has a score from 0 to 1000, built from:
 - Account age and consistent behaviour (15%)
 - Community standing and report history (10%)
 
-The score controls campaign size limits. A new innovator might start at KES 50,000 and unlock KES 500,000 after delivering two projects well.
+The score controls campaign size limits. A new innovator might start at USD 50,000 and unlock USD 500,000 after delivering two projects well.
 
 ## 11. Wallet, escrow and payments
 
@@ -390,12 +390,12 @@ sequenceDiagram
     participant L as wallet-service: ledger
     participant M as funding-service
     participant B as Beneficiary
-    S->>P: Fund KES 10,000 (Idempotency-Key)
+    S->>P: Fund USD 10,000 (Idempotency-Key)
     P->>PR: Initiate collection
     PR-->>P: Webhook: success
     P->>PR: Verify status server-side
     P->>L: Debit clearing, credit campaign escrow
-    M->>L: Milestone 1 approved, release KES 4,000
+    M->>L: Milestone 1 approved, release USD 4,000
     L->>L: Move escrow to payout pending
     L->>P: Payout instruction
     P->>PR: B2C or B2B payout
@@ -526,7 +526,7 @@ Example campaign document:
   "ownerId": "usr_8821",
   "title": "Solar egg incubator for Kakamega farmers",
   "country": "KE",
-  "currency": "KES",
+  "currency": "USD",
   "targetMinor": 35000000,
   "status": "LIVE",
   "visibility": "PUBLIC",
@@ -715,7 +715,7 @@ Rough durations for a small team of 4 to 6 people. Licensing runs in parallel an
 6. Build the ledger inside `wallet-service` first, with heavy tests. Everything else depends on it
 7. Build one thin slice end to end: verified user creates campaign, sponsor pays by STK Push, admin approves milestone, B2C payout lands
 
-When that last step works with KES 10, you have a platform.
+When that last step works with USD 10, you have a platform.
 
 ## Current state of the code
 
