@@ -1,211 +1,288 @@
-<a id="top"></a>
-<p align="center">
-  <img src="docs/assets/banner.svg" width="100%" alt="Brightforth"/>
-</p>
+<img src="docs/assets/banner.svg" width="100%" alt="Brightforth">
 
-<div align="center">
+# Brightforth
 
-![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white) ![Spring Boot 4.2](https://img.shields.io/badge/Spring_Boot-4.2-6DB33F?style=for-the-badge&logo=springboot&logoColor=white) ![Flutter 3](https://img.shields.io/badge/Flutter-3-02569B?style=for-the-badge&logo=flutter&logoColor=white) ![MongoDB 8](https://img.shields.io/badge/MongoDB-8-47A248?style=for-the-badge&logo=mongodb&logoColor=white) ![Docker Compose](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)
+Brightforth is a funding platform for two situations: someone has a project and no capital, or someone has a debt they cannot clear. Members verify their identity and publish a campaign, sponsors contribute, and the money is held and then released one milestone at a time as evidence comes in. Debt campaigns pay the creditor, not the applicant.
 
-![Microservices 6](https://img.shields.io/badge/Microservices-6-FF5A36?style=flat-square) ![Payments M-Pesa Daraja](https://img.shields.io/badge/Payments-M--Pesa_Daraja-00A651?style=flat-square) ![Calls LiveKit](https://img.shields.io/badge/Calls-LiveKit-101014?style=flat-square&logo=webrtc&logoColor=white) ![Status early development](https://img.shields.io/badge/Status-early_development-2A2A33?style=flat-square)
+Around that are the things a community needs: profiles and a feed, chat, and voice and video calls.
 
-[Quick start](#quick-start)  ·  [Services](#services)  ·  [Architecture](#architecture)  ·  [Ports](#ports)  ·  [Full product plan](docs/PLAN.md)
+This repository is the place to start. It has the local tooling and the guides for running and deploying the whole platform.
 
-</div>
+## Contents
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Running it locally](#running-it-locally)
+- [Deploying to a server](#deploying-to-a-server)
+- [Day-to-day commands](#day-to-day-commands)
 
-## <img src="docs/assets/icons/target.svg" width="30" height="30" align="top" alt=""/> At a glance
+## How it works
 
-Brightforth connects people who have an idea, or a debt they cannot clear, with people willing to help. Members verify their identity, publish a campaign and receive sponsorship into escrow. Money is released one milestone at a time, as the work is proven. Around that sits a social network, real-time messaging and video calls.
+<img src="docs/assets/flow.svg" width="100%" alt="Verify, publish, raise, hold, release">
 
-This repository is the front door: documentation, local infrastructure and the script that runs everything.
+## Architecture
 
-<img src="docs/assets/flow.svg" width="100%" alt="How Brightforth works: share, verify, raise, hold, release"/>
+<img src="docs/assets/platform.svg" width="100%" alt="A Flutter app talking to six services, backed by MongoDB, LiveKit and M-Pesa">
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+Six Spring Boot services (Java 21, Spring Boot 4.2) and a Flutter client. Each service owns its database and can be built and deployed on its own.
 
-## <img src="docs/assets/icons/layers.svg" width="30" height="30" align="top" alt=""/> Architecture
-
-<img src="docs/assets/platform.svg" width="100%" alt="The Flutter app connected to six microservices"/>
-
-```mermaid
-flowchart TB
-    APP[Flutter app :2000]
-    subgraph Services
-        AUTH[Auth :9101]
-        SOCIAL[Social :9102]
-        MSG[Messenger :9103]
-        FUND[Funding :9104]
-        WALLET[Wallet :9105]
-        AI[AI :9106]
-    end
-    APP --> AUTH & SOCIAL & MSG & FUND & WALLET & AI
-    FUND -->|is the owner verified?| AUTH
-    FUND -->|contribute, release, refund| WALLET
-    AUTH & SOCIAL & MSG & FUND & WALLET --> DB[(MongoDB :27017)]
-    MSG --> LK[LiveKit :9107]
-    WALLET --> MPESA[Safaricom Daraja]
-    AI --> LLM[Anthropic or OpenAI]
-```
-
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
-
-## <img src="docs/assets/icons/link.svg" width="30" height="30" align="top" alt=""/> Services
-
-| Service | Port | Responsibility | Console |
+| Service | Port | Responsible for | Depends on |
 |---|---|---|---|
-| [Auth Service](https://github.com/peacemakerbill/brightforth-auth-service) | `9101` | The front door of Brightforth | http://localhost:9101/console |
-| [Social Service](https://github.com/peacemakerbill/brightforth-social-service) | `9102` | The community layer | http://localhost:9102/console |
-| [Messenger Service](https://github.com/peacemakerbill/brightforth-messenger-service) | `9103` | Conversations for Brightforth | http://localhost:9103/console |
-| [Funding Service](https://github.com/peacemakerbill/brightforth-funding-service) | `9104` | The heart of Brightforth | http://localhost:9104/console |
-| [Wallet Service](https://github.com/peacemakerbill/brightforth-wallet-service) | `9105` | The only service allowed to change a balance | http://localhost:9105/console |
-| [AI Service](https://github.com/peacemakerbill/brightforth-ai-service) | `9106` | Assistive AI for Brightforth | http://localhost:9106/console |
+| [Auth](https://github.com/peacemakerbill/brightforth-auth-service) | 9101 | Accounts, sign-in, KYC, roles | MongoDB |
+| [Social](https://github.com/peacemakerbill/brightforth-social-service) | 9102 | Profiles, feed, follows, reviews | MongoDB |
+| [Messenger](https://github.com/peacemakerbill/brightforth-messenger-service) | 9103 | Chat, groups, statuses, calls | MongoDB, Auth, LiveKit for calls, Redis if scaled out |
+| [Funding](https://github.com/peacemakerbill/brightforth-funding-service) | 9104 | Campaigns and milestones | MongoDB, Auth, Wallet |
+| [Wallet](https://github.com/peacemakerbill/brightforth-wallet-service) | 9105 | Ledger, deposits, withdrawals | MongoDB, M-Pesa Daraja |
+| [AI](https://github.com/peacemakerbill/brightforth-ai-service) | 9106 | Writing help, translation, scam screening | A model provider |
+| [App](https://github.com/peacemakerbill/brightforth-flutter-frontend) | 2000 | Web, mobile and desktop client | The six services |
 
+Two secrets tie the services together:
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+- **The JWT key pair.** Auth signs tokens with the private key. All six verify them with the public key.
+- **`INTERNAL_API_KEY`.** Authenticates calls from one service to another. Same value everywhere.
 
-## <img src="docs/assets/icons/monitor.svg" width="30" height="30" align="top" alt=""/> See it
+## Running it locally
 
-Each microservice has its own browser console with live API traffic.
+These steps are for Linux or macOS. Allow about fifteen minutes the first time, most of it downloads.
 
-<table>
-<tr>
-<td width="50%"><img src="docs/assets/console-funding.png" alt="Funding console with sample data"/><p align="center"><sub>Funding</sub></p></td>
-<td width="50%"><img src="docs/assets/console-wallet.png" alt="Wallet console with sample data"/><p align="center"><sub>Wallet</sub></p></td>
-</tr>
-<tr>
-<td width="50%"><img src="docs/assets/console-auth.png" alt="Auth console with sample data"/><p align="center"><sub>Auth</sub></p></td>
-<td width="50%"><img src="docs/assets/console-social.png" alt="Social console with sample data"/><p align="center"><sub>Social</sub></p></td>
-</tr>
-</table>
+### 1. Requirements
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+- JDK 21
+- Docker
+- Flutter stable 3.47 or newer
+- Git, `openssl`, `curl`
 
-## <img src="docs/assets/icons/rocket.svg" width="30" height="30" align="top" alt=""/> Quick start
+### 2. Clone everything side by side
 
-**You need:** Java 21, Docker, the Flutter SDK and Chrome.
+The scripts expect the repositories to be siblings.
 
-**1. Clone all eight repositories side by side**
 ```bash
-mkdir brightforth && cd brightforth
+mkdir brightforth-dev && cd brightforth-dev
 for r in brightforth brightforth-{auth,social,messenger,funding,wallet,ai}-service brightforth-flutter-frontend; do
-  git clone git@github.com:peacemakerbill/$r.git
+  git clone https://github.com/peacemakerbill/$r.git
 done
 ```
 
-**2. Create the `.env` files** from each `.env.example`. `INTERNAL_API_KEY` must be identical across all six services, every service needs the same `JWT_PUBLIC_KEY` (only auth has `JWT_PRIVATE_KEY`), and the LiveKit key and secret must match between `brightforth` and the messenger service. If you set the project up with `brightforth-1-install.sh`, this is already done.
+### 3. Start MongoDB
 
-**3. Start the backend** (terminal 1)
+Brightforth needs MongoDB running as a replica set (a single node is fine). If you do not have one, Docker is the quickest way:
+
+```bash
+docker run -d --name brightforth-mongo -p 27017:27017 -v brightforth-mongo:/data/db mongo:8 --replSet rs0
+sleep 5
+docker exec brightforth-mongo mongosh --quiet --eval 'rs.initiate()'
+```
+
+If you already run `mongod` yourself, add `replication: { replSetName: rs0 }` to `/etc/mongod.conf`, restart it and run `mongosh --eval 'rs.initiate()'` once.
+
+### 4. Generate the keys
+
+```bash
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out jwt.pem
+
+echo "JWT_PRIVATE_KEY=$(openssl pkcs8 -topk8 -nocrypt -in jwt.pem -outform DER | base64 | tr -d '\n')"
+echo "JWT_PUBLIC_KEY=$(openssl pkey -in jwt.pem -pubout -outform DER | base64 | tr -d '\n')"
+echo "INTERNAL_API_KEY=$(openssl rand -hex 32)"
+```
+
+Keep the three lines of output for the next step.
+
+### 5. Create the `.env` files
+
+```bash
+for s in auth social messenger funding wallet ai; do
+  cp -n brightforth-$s-service/.env.example brightforth-$s-service/.env
+done
+cp -n brightforth/.env.example brightforth/.env
+```
+
+Then edit them:
+
+| File | Set |
+|---|---|
+| All six services | `JWT_PUBLIC_KEY`, `INTERNAL_API_KEY`, and change `27027` to `27017` in `MONGODB_URI` if you used step 3 |
+| `brightforth-auth-service/.env` | also `JWT_PRIVATE_KEY`, `KYC_HASH_PEPPER` (`openssl rand -hex 32`), `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
+| `brightforth/.env` and `brightforth-messenger-service/.env` | the same LiveKit key and secret in both |
+| `brightforth-ai-service/.env` | `AI_API_KEY`, if you want the AI features |
+| `brightforth-wallet-service/.env` | leave `WALLET_DEV_TOPUP=true` to test payments with fake money |
+
+### 6. Start the backend
+
 ```bash
 cd brightforth
 ./dev.sh start
 ./dev.sh status
 ```
 
-**4. Start the app** (terminal 2)
+The first start builds each service. `status` should show six lines beginning with `UP`; give it a minute. If one stays `DOWN`, read its log in `brightforth/logs/`.
+
+### 7. Start the app
+
+In a second terminal:
+
 ```bash
 cd brightforth-flutter-frontend
-./run.sh
+./run.sh -p chrome
 ```
 
-Open **http://localhost:2000**.
+Open **http://localhost:2000** and sign in with the admin account from step 5, or register a new one. Without an email provider configured, the activation code is printed in `brightforth/logs/auth.log`.
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+## Deploying to a server
 
-## <img src="docs/assets/icons/route.svg" width="30" height="30" align="top" alt=""/> Ports
+This is the simplest production setup that works: one Ubuntu server, Docker for the services, Caddy for HTTPS. Adjust from there.
 
-| What | Port |
-|---|---|
-| Flutter web app | `2000` |
-| Auth | `9101` |
-| Social | `9102` |
-| Messenger | `9103` |
-| Funding | `9104` |
-| Wallet | `9105` |
-| AI | `9106` |
-| LiveKit signalling | `9107` |
-| LiveKit media, TCP | `9108` |
-| LiveKit media, UDP | `9109` |
-| MongoDB | `27017` |
+### 1. Prepare
 
+- A server with 4 GB of RAM or more, with Docker and [Caddy](https://caddyserver.com/docs/install) installed
+- A MongoDB replica set with authentication on. [MongoDB Atlas](https://www.mongodb.com/atlas) is the least work
+- DNS records pointing at the server: `app`, `auth`, `social`, `messenger`, `funding`, `wallet` and `ai` under your domain
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+### 2. Build the images
 
-## <img src="docs/assets/icons/sliders.svg" width="30" height="30" align="top" alt=""/> Everyday commands
+```bash
+mkdir /opt/brightforth && cd /opt/brightforth
+for s in auth social messenger funding wallet ai; do
+  git clone https://github.com/peacemakerbill/brightforth-$s-service.git
+  docker build -t brightforth-$s brightforth-$s-service
+done
+```
 
-| I want to | Command |
-|---|---|
-| Start everything | `./dev.sh start` |
-| See what is running | `./dev.sh status` |
-| Stop everything | `./dev.sh stop` |
-| Follow a service log | `tail -f logs/wallet.log` |
-| Follow LiveKit logs | `docker compose logs -f livekit` |
+### 3. Write the environment files
 
+For each service, copy its template and fill it in:
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+```bash
+for s in auth social messenger funding wallet ai; do
+  cp brightforth-$s-service/deploy/env/production.env.example $s.env
+  chmod 600 $s.env
+done
+```
 
-## <img src="docs/assets/icons/shield.svg" width="30" height="30" align="top" alt=""/> Security
-
-- Secrets live in git-ignored `.env` files and are never committed.
-- Services verify JWTs locally and call each other with a separate internal key.
-- Balances change only through the wallet service's double-entry ledger.
-- Before taking real money from the public, complete the legal and compliance work in the [product plan](docs/PLAN.md) and get an independent security review.
-
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
-
-## <img src="docs/assets/icons/folder.svg" width="30" height="30" align="top" alt=""/> What is in this repository
+Generate new keys for production. Do not reuse the ones from your laptop. The services reach each other by container name, so add:
 
 ```text
-brightforth
-├── docker-compose.yml   LiveKit for audio and video calls
-├── dev.sh               start, stop and check all services
-├── .env.example         LiveKit key and secret
-└── docs
-    ├── PLAN.md          full product and architecture plan
-    └── assets/          images used by this README
+# messenger.env and funding.env
+AUTH_SERVICE_URL=http://auth:9101
+
+# funding.env
+WALLET_SERVICE_URL=http://wallet:9105
 ```
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+Each service's README lists the rest of its variables.
 
-## <img src="docs/assets/icons/map.svg" width="30" height="30" align="top" alt=""/> Roadmap
+### 4. Start the containers
 
-- [x] Accounts, rich profiles and KYC review
-- [x] Campaigns with escrow and milestone releases
-- [x] Double-entry wallet with M-Pesa deposits
-- [x] Feed, follows, reviews
-- [x] Chat and LiveKit calls
-- [x] Consoles and Postman collections
-- [ ] Automated B2C payouts
-- [ ] Cards, PayPal and crypto
-- [ ] File uploads and face matching
-- [ ] Push notifications
-- [ ] API gateway, Redis and event streaming
+```bash
+docker network create brightforth
+port=9101
+for s in auth social messenger funding wallet ai; do
+  extra=""
+  [ $s = messenger ] && extra="-v brightforth-files:/data -e STORAGE_ROOT=/data/uploads -e CALLS_RECORDINGS_DIR=/data/recordings"
+  docker run -d --name $s --network brightforth --restart unless-stopped \
+    --env-file $s.env -e PORT=$port -p 127.0.0.1:$port:$port $extra brightforth-$s
+  port=$((port + 1))
+done
+```
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+The containers run as an unprivileged user (65534). Give it the uploads volume once:
 
-## <img src="docs/assets/icons/link.svg" width="30" height="30" align="top" alt=""/> The Brightforth family
+```bash
+docker run --rm -v brightforth-files:/data alpine chown -R 65534 /data
+docker restart messenger
+```
 
-| Repository | What lives there |
+### 5. Put Caddy in front
+
+`/etc/caddy/Caddyfile`, with your domain in place of `example.com`:
+
+```text
+(service) {
+    @internal path /internal/* /console /console/*
+    respond @internal 404
+    reverse_proxy 127.0.0.1:{args[0]}
+}
+
+auth.example.com {
+    import service 9101
+}
+social.example.com {
+    import service 9102
+}
+messenger.example.com {
+    import service 9103
+}
+funding.example.com {
+    import service 9104
+}
+wallet.example.com {
+    import service 9105
+}
+ai.example.com {
+    import service 9106
+}
+
+app.example.com {
+    root * /var/www/brightforth
+    try_files {path} /index.html
+    file_server
+}
+```
+
+`sudo systemctl reload caddy`. Caddy obtains the certificates and handles WebSocket upgrades itself.
+
+### 6. Publish the web app
+
+On your machine, set your addresses in `config/env/production.json`, then:
+
+```bash
+cd brightforth-flutter-frontend
+flutter build web --release --dart-define-from-file=config/env/production.json
+rsync -av build/web/ you@your-server:/var/www/brightforth/
+```
+
+### 7. Calls
+
+Voice and video need a LiveKit server with TURN. Follow [the LiveKit guide](https://github.com/peacemakerbill/brightforth-messenger-service/blob/main/deploy/livekit/README.md). Everything else works without it.
+
+### 8. Check before you invite anyone
+
+- [ ] `https://auth.example.com/health` responds
+- [ ] `https://auth.example.com/internal/revocations` returns 404
+- [ ] `ALLOWED_ORIGINS` is `https://app.example.com` on every service
+- [ ] `CONSOLE_ENABLED=false`, `MAIL_LOG_CODES=false`, `WALLET_DEV_TOPUP=false`
+- [ ] SMTP is configured, so people receive their activation codes
+- [ ] Database backups run, and you have restored one
+- [ ] `KYC_HASH_PEPPER` and the JWT private key are backed up somewhere other than this server
+
+This guide is written from the Dockerfiles and configuration in these repositories. Rehearse it on a staging server first. Taking money from the public also has licensing and data protection requirements (in Kenya, the Central Bank and the Data Protection Act, 2019) that no README can cover.
+
+## Day-to-day commands
+
+Run from this repository.
+
+| Task | Command |
 |---|---|
-| **brightforth** (you are here) | Docs, Docker Compose and the dev script |
-| [brightforth-auth-service](https://github.com/peacemakerbill/brightforth-auth-service) | Accounts, profiles, KYC |
-| [brightforth-social-service](https://github.com/peacemakerbill/brightforth-social-service) | Feed, follows, reviews |
-| [brightforth-messenger-service](https://github.com/peacemakerbill/brightforth-messenger-service) | Chat, calls, meetings |
-| [brightforth-funding-service](https://github.com/peacemakerbill/brightforth-funding-service) | Campaigns, escrow, milestones |
-| [brightforth-wallet-service](https://github.com/peacemakerbill/brightforth-wallet-service) | Ledger, M-Pesa, withdrawals |
-| [brightforth-ai-service](https://github.com/peacemakerbill/brightforth-ai-service) | Coach, translation, scam check |
-| [brightforth-flutter-frontend](https://github.com/peacemakerbill/brightforth-flutter-frontend) | The Flutter app |
+| Start all services | `./dev.sh start` |
+| See what is running | `./dev.sh status` |
+| Stop all services | `./dev.sh stop` |
+| Follow one service's log | `tail -f logs/wallet.log` |
+| Follow LiveKit's log | `docker compose logs -f livekit` |
 
+The longer product plan is in [docs/PLAN.md](docs/PLAN.md).
 
-<img src="docs/assets/divider.svg" width="100%" alt=""/>
+## Other repositories
 
-<div align="center">
+| Repository | Contents |
+|---|---|
+| **brightforth** (this repository) | Start here: architecture, local setup, production deployment |
+| [brightforth-auth-service](https://github.com/peacemakerbill/brightforth-auth-service) | Accounts, sign-in, 2FA, passkeys, KYC, roles |
+| [brightforth-social-service](https://github.com/peacemakerbill/brightforth-social-service) | Profiles, feed, follows, reviews, reports |
+| [brightforth-messenger-service](https://github.com/peacemakerbill/brightforth-messenger-service) | Chats, groups, statuses, files, voice and video calls |
+| [brightforth-funding-service](https://github.com/peacemakerbill/brightforth-funding-service) | Campaigns, contributions, milestone releases, refunds |
+| [brightforth-wallet-service](https://github.com/peacemakerbill/brightforth-wallet-service) | Double-entry ledger, M-Pesa deposits, withdrawals |
+| [brightforth-ai-service](https://github.com/peacemakerbill/brightforth-ai-service) | Campaign coach, translation, scam screening |
+| [brightforth-flutter-frontend](https://github.com/peacemakerbill/brightforth-flutter-frontend) | The app, for web, Android, iOS and desktop |
 
-**Brightforth**: your future doesn't have to look like your past.
+---
 
-Built in Nairobi by [Bill Graham Peacemaker](https://github.com/peacemakerbill)
-
-[Back to top](#top)
-
-</div>
+Built in Nairobi by [Bill Graham Peacemaker](https://github.com/peacemakerbill).
