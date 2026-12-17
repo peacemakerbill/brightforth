@@ -34,7 +34,7 @@ Six Spring Boot services (Java 21, Spring Boot 4.2), a small seventh one for pay
 | [Funding](https://github.com/peacemakerbill/brightforth-funding-service) | 9104 | Campaigns and milestones | MongoDB, Auth, Wallet |
 | [Wallet](https://github.com/peacemakerbill/brightforth-wallet-service) | 9105 | Ledger, STK and paybill deposits, payouts, withdrawals | MongoDB, Auth, M-Pesa Daraja |
 | [AI](https://github.com/peacemakerbill/brightforth-ai-service) | 9106 | Writing help, translation, scam screening | A model provider |
-| [Hakikisha](https://github.com/peacemakerbill/brightforth-hakikisha-service) | 9110 | Answers Safaricom's name lookup before a customer pays the paybill | MongoDB, Wallet |
+| [C2B Hakikisha](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | 9110 | Answers Safaricom's name lookup before a customer pays the paybill | MongoDB, Wallet |
 | [App](https://github.com/peacemakerbill/brightforth-flutter-frontend) | 2000 | Web, mobile and desktop client | The six services |
 
 Two secrets tie the services together:
@@ -59,7 +59,7 @@ The scripts expect the repositories to be siblings.
 
 ```bash
 mkdir brightforth-dev && cd brightforth-dev
-for r in brightforth brightforth-{auth,social,messenger,funding,wallet,hakikisha,ai}-service brightforth-flutter-frontend; do
+for r in brightforth brightforth-{auth,social,messenger,funding,wallet,c2b-hakikisha,ai}-service brightforth-flutter-frontend; do
   git clone https://github.com/peacemakerbill/$r.git
 done
 ```
@@ -91,7 +91,7 @@ Keep the three lines of output for the next step.
 ### 5. Create the `.env` files
 
 ```bash
-for s in auth social messenger funding wallet hakikisha ai; do
+for s in auth social messenger funding wallet c2b-hakikisha ai; do
   cp -n brightforth-$s-service/.env.example brightforth-$s-service/.env
 done
 cp -n brightforth/.env.example brightforth/.env
@@ -106,7 +106,7 @@ Then edit them:
 | `brightforth/.env` and `brightforth-messenger-service/.env` | the same LiveKit key and secret in both |
 | `brightforth-ai-service/.env` | `AI_API_KEY`, if you want the AI features |
 | `brightforth-wallet-service/.env` | leave `WALLET_DEV_TOPUP=true` to test payments with fake money. Paybill payments, payouts and the name check need the `MPESA_` values, which its README explains |
-| `brightforth-hakikisha-service/.env` | `HAKIKISHA_SHORTCODE` (the same number as `MPESA_PAYBILL` in the wallet), and a `HAKIKISHA_USERNAME` and `HAKIKISHA_PASSWORD` of your choosing. The password is at least 16 characters. You give both to Safaricom. You can leave the service out until you take paybill payments |
+| `brightforth-c2b-hakikisha-service/.env` | `HAKIKISHA_SHORTCODE` (the same number as `MPESA_PAYBILL` in the wallet), and a `HAKIKISHA_USERNAME` and `HAKIKISHA_PASSWORD` of your choosing. The password is at least 16 characters. You give both to Safaricom. You can leave the service out until you take paybill payments |
 
 ### 6. Start the backend
 
@@ -143,7 +143,7 @@ This is the simplest production setup that works: one Ubuntu server, Docker for 
 
 ```bash
 mkdir /opt/brightforth && cd /opt/brightforth
-for s in auth social messenger funding wallet hakikisha ai; do
+for s in auth social messenger funding wallet c2b-hakikisha ai; do
   git clone https://github.com/peacemakerbill/brightforth-$s-service.git
   docker build -t brightforth-$s brightforth-$s-service
 done
@@ -154,7 +154,7 @@ done
 For each service, copy its template and fill it in:
 
 ```bash
-for s in auth social messenger funding wallet hakikisha ai; do
+for s in auth social messenger funding wallet c2b-hakikisha ai; do
   cp brightforth-$s-service/deploy/env/production.env.example $s.env
   chmod 600 $s.env
 done
@@ -169,7 +169,7 @@ AUTH_SERVICE_URL=http://auth:9101
 # auth.env
 SOCIAL_SERVICE_URL=http://social:9102
 
-# funding.env and hakikisha.env
+# funding.env and c2b-hakikisha.env
 WALLET_SERVICE_URL=http://wallet:9105
 ```
 
@@ -179,8 +179,8 @@ Each service's README lists the rest of its variables.
 
 ```bash
 docker network create brightforth
-for s in auth social messenger funding wallet hakikisha ai; do
-  case $s in auth) port=9101;; social) port=9102;; messenger) port=9103;; funding) port=9104;; wallet) port=9105;; ai) port=9106;; hakikisha) port=9110;; esac
+for s in auth social messenger funding wallet c2b-hakikisha ai; do
+  case $s in auth) port=9101;; social) port=9102;; messenger) port=9103;; funding) port=9104;; wallet) port=9105;; ai) port=9106;; c2b-hakikisha) port=9110;; esac
   extra=""
   [ $s = messenger ] && extra="-v brightforth-files:/data -e STORAGE_ROOT=/data/uploads -e CALLS_RECORDINGS_DIR=/data/recordings"
   docker run -d --name $s --network brightforth --restart unless-stopped \
@@ -287,7 +287,7 @@ The longer product plan is in [docs/PLAN.md](docs/PLAN.md).
 | [brightforth-messenger-service](https://github.com/peacemakerbill/brightforth-messenger-service) | Chats, groups, statuses, files, voice and video calls |
 | [brightforth-funding-service](https://github.com/peacemakerbill/brightforth-funding-service) | Campaigns, contributions, milestone releases, refunds |
 | [brightforth-wallet-service](https://github.com/peacemakerbill/brightforth-wallet-service) | Double-entry ledger, M-Pesa deposits and payouts, paybill, withdrawals |
-| [brightforth-hakikisha-service](https://github.com/peacemakerbill/brightforth-hakikisha-service) | Name lookup that Safaricom calls before a paybill payment |
+| [brightforth-c2b-hakikisha-service](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | Name lookup that Safaricom calls before a paybill payment |
 | [brightforth-ai-service](https://github.com/peacemakerbill/brightforth-ai-service) | Campaign coach, translation, scam screening |
 | [brightforth-flutter-frontend](https://github.com/peacemakerbill/brightforth-flutter-frontend) | The app, for web, Android, iOS and desktop |
 
