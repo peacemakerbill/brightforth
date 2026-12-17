@@ -100,7 +100,7 @@ Then edit them:
 
 | File | Set |
 |---|---|
-| All six services | `JWT_PUBLIC_KEY`, `INTERNAL_API_KEY`, and change `27027` to `27017` in `MONGODB_URI` if you used step 3 |
+| All six services | `JWT_PUBLIC_KEY` and `INTERNAL_API_KEY`. `MONGODB_URI` already points at the MongoDB from step 3 |
 | `brightforth-auth-service/.env` | also `JWT_PRIVATE_KEY`, `KYC_HASH_PEPPER` (`openssl rand -hex 32`), `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
 | `brightforth/.env` and `brightforth-messenger-service/.env` | the same LiveKit key and secret in both |
 | `brightforth-ai-service/.env` | `AI_API_KEY`, if you want the AI features |
@@ -161,8 +161,11 @@ done
 Generate new keys for production. Do not reuse the ones from your laptop. The services reach each other by container name, so add:
 
 ```text
-# messenger.env and funding.env
+# every file except auth.env
 AUTH_SERVICE_URL=http://auth:9101
+
+# auth.env
+SOCIAL_SERVICE_URL=http://social:9102
 
 # funding.env
 WALLET_SERVICE_URL=http://wallet:9105
