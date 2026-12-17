@@ -4,7 +4,15 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
 LOGS="$HERE/logs"; mkdir -p "$LOGS"
-SERVICES=(auth social messenger funding wallet ai)
+# hakikisha is the name lookup Safaricom calls before a paybill payment. It is skipped when it is not cloned next to the others.
+SERVICES=(auth social messenger funding wallet hakikisha ai)
+port_of() {
+  case "$1" in
+    auth) echo 9101 ;; social) echo 9102 ;; messenger) echo 9103 ;; funding) echo 9104 ;;
+    wallet) echo 9105 ;; ai) echo 9106 ;; hakikisha) echo 9110 ;;
+  esac
+}
+present() { [ -d "$ROOT/brightforth-$1-service" ]; }
 case "${1:-start}" in
   start)
     (cd "$HERE" && docker compose up -d livekit)
@@ -14,6 +22,7 @@ case "${1:-start}" in
       echo -n "."; sleep 2
     done; echo
     for s in "${SERVICES[@]}"; do
+      present "$s" || { echo "$s is not cloned here, skipping"; continue; }
       pidf="$LOGS/$s.pid"
       if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then echo "$s already running"; continue; fi
       jar="$ROOT/brightforth-$s-service/target/brightforth-$s-service-1.0.0.jar"
@@ -22,7 +31,7 @@ case "${1:-start}" in
       echo $! > "$pidf"
       echo "started $s   (log: brightforth/logs/$s.log)"
     done
-    echo "Ports: auth 9101, social 9102, messenger 9103, funding 9104, wallet 9105, ai 9106"
+    echo "Ports: auth 9101, social 9102, messenger 9103, funding 9104, wallet 9105, ai 9106, hakikisha 9110"
     ;;
   stop)
     for s in "${SERVICES[@]}"; do
@@ -32,10 +41,10 @@ case "${1:-start}" in
     (cd "$HERE" && docker compose stop)
     ;;
   status)
-    port=9101
     for s in "${SERVICES[@]}"; do
+      present "$s" || continue
+      port="$(port_of "$s")"
       if curl -fsS -m 2 "http://localhost:$port/health" >/dev/null 2>&1; then echo "UP    $s  :$port"; else echo "DOWN  $s  :$port"; fi
-      port=$((port+1))
     done
     ;;
   *) echo "usage: ./dev.sh start|stop|status"; exit 1 ;;
