@@ -118,6 +118,20 @@ cd brightforth
 
 The first start builds each service. `status` should show a line beginning with `UP` for each service; give it a minute. If one stays `DOWN`, read its log in `brightforth/logs/`.
 
+`start` also serves every service's browser console with Python's own web server, on the service port plus 100:
+
+| Console | Address | Talks to |
+|---|---|---|
+| auth | http://localhost:9201 | http://localhost:9101 |
+| social | http://localhost:9202 | http://localhost:9102 |
+| messenger | http://localhost:9203 | http://localhost:9103 |
+| funding | http://localhost:9204 | http://localhost:9104 |
+| wallet | http://localhost:9205 | http://localhost:9105 |
+| ai | http://localhost:9206 | http://localhost:9106 |
+| c2b-hakikisha | http://localhost:9210 | http://localhost:9110 |
+
+To serve one by hand, run `python3 -m http.server 9201` inside `brightforth-auth-service/console`. The services also serve the same files themselves at `/console` (for example http://localhost:9101/console) unless `CONSOLE_ENABLED=false`. The consoles are for development: do not put them on a public server. `./dev.sh consoles stop` stops only the consoles.
+
 ### 7. Start the app
 
 In a second terminal:

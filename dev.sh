@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start or stop all of Brightforth locally.   ./dev.sh start | stop | status
+# Start or stop all of Brightforth locally.   ./dev.sh start | stop | status | consoles [start|stop|status]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
@@ -13,6 +13,41 @@ port_of() {
   esac
 }
 present() { [ -d "$ROOT/brightforth-$1-service" ]; }
+# Each service keeps a browser console in its console/ folder. This serves every one of them with python's own web server on the
+# service port plus 100 (auth 9201, social 9202, messenger 9203, funding 9204, wallet 9205, ai 9206, c2b-hakikisha 9210).
+CONSOLE_OFFSET="${CONSOLE_OFFSET:-100}"
+console_port() { echo $(( $(port_of "$1") + CONSOLE_OFFSET )); }
+consoles() {
+  local s dir pidf port
+  case "${1:-start}" in
+    start)
+      command -v python3 >/dev/null 2>&1 || { echo "python3 is needed to serve the consoles"; return 0; }
+      for s in "${SERVICES[@]}"; do
+        present "$s" || continue
+        dir="$ROOT/brightforth-$s-service/console"
+        [ -d "$dir" ] || continue
+        pidf="$LOGS/console-$s.pid"
+        if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then echo "console $s already running"; continue; fi
+        port="$(console_port "$s")"
+        (cd "$dir" && exec nohup python3 -m http.server "$port" --bind 127.0.0.1 > "$LOGS/console-$s.log" 2>&1) &
+        echo $! > "$pidf"
+        echo "console $s   http://localhost:$port"
+      done ;;
+    stop)
+      for s in "${SERVICES[@]}"; do
+        pidf="$LOGS/console-$s.pid"
+        if [ -f "$pidf" ]; then kill "$(cat "$pidf")" 2>/dev/null || true; rm -f "$pidf"; echo "stopped console $s"; fi
+      done ;;
+    status)
+      for s in "${SERVICES[@]}"; do
+        present "$s" || continue
+        [ -d "$ROOT/brightforth-$s-service/console" ] || continue
+        port="$(console_port "$s")"
+        if curl -fsS -m 2 "http://localhost:$port/" >/dev/null 2>&1; then echo "UP    console $s  :$port"; else echo "DOWN  console $s  :$port"; fi
+      done ;;
+    *) echo "usage: ./dev.sh consoles start|stop|status"; return 1 ;;
+  esac
+}
 case "${1:-start}" in
   start)
     (cd "$HERE" && docker compose up -d livekit)
@@ -31,9 +66,12 @@ case "${1:-start}" in
       echo $! > "$pidf"
       echo "started $s   (log: brightforth/logs/$s.log)"
     done
+    consoles start
     echo "Ports: auth 9101, social 9102, messenger 9103, funding 9104, wallet 9105, ai 9106, c2b-hakikisha 9110"
+    echo "Consoles: the same numbers plus 100 (auth http://localhost:9201)"
     ;;
   stop)
+    consoles stop
     for s in "${SERVICES[@]}"; do
       pidf="$LOGS/$s.pid"
       [ -f "$pidf" ] && { kill "$(cat "$pidf")" 2>/dev/null || true; rm -f "$pidf"; echo "stopped $s"; }
@@ -46,6 +84,8 @@ case "${1:-start}" in
       port="$(port_of "$s")"
       if curl -fsS -m 2 "http://localhost:$port/health" >/dev/null 2>&1; then echo "UP    $s  :$port"; else echo "DOWN  $s  :$port"; fi
     done
+    consoles status
     ;;
-  *) echo "usage: ./dev.sh start|stop|status"; exit 1 ;;
+  consoles) consoles "${2:-start}" ;;
+  *) echo "usage: ./dev.sh start|stop|status|consoles [start|stop|status]"; exit 1 ;;
 esac
