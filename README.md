@@ -11,6 +11,7 @@ This repository is the place to start. It has the local tooling and the guides f
 ## Contents
 
 - [How it works](#how-it-works)
+- [A campaign from start to finish](#a-campaign-from-start-to-finish)
 - [Architecture](#architecture)
 - [Running it locally](#running-it-locally)
 - [Deploying to a server](#deploying-to-a-server)
@@ -19,6 +20,32 @@ This repository is the place to start. It has the local tooling and the guides f
 ## How it works
 
 <img src="docs/assets/flow.svg" width="100%" alt="Verify, publish, raise, hold, release">
+
+<img src="docs/assets/divider.svg" width="100%" alt="">
+
+## A campaign from start to finish
+
+<img src="docs/assets/seq-journey.svg" width="100%" alt="Sequence: a campaign from sign-up to payout">
+
+1. A person registers, activates the account and uploads identity documents. Staff verify them.
+2. They deposit money into their wallet with M-Pesa, a card, PayPal or crypto.
+3. They create a campaign (a project to fund, or a debt to clear), split into milestones. Staff approve it and it goes live.
+4. Supporters contribute. Each contribution carries an `Idempotency-Key`, so a retry never charges twice. The money moves into escrow.
+5. The owner submits evidence for a milestone. Staff review it and release it, and the wallet pays the owner or the creditor.
+
+### Who owns what
+
+| Service | Port | Owns | Never does |
+|---|---|---|---|
+| [Auth](https://github.com/peacemakerbill/brightforth-auth-service) | 9101 | Accounts, sessions, KYC, roles, the JWT private key | Move money |
+| [Social](https://github.com/peacemakerbill/brightforth-social-service) | 9102 | Profiles, posts, follows, reviews, reports | Store accounts |
+| [Messenger](https://github.com/peacemakerbill/brightforth-messenger-service) | 9103 | Chats, groups, statuses, calls | Carry call media |
+| [Funding](https://github.com/peacemakerbill/brightforth-funding-service) | 9104 | Campaigns, contributions, milestones | Hold money |
+| [Wallet](https://github.com/peacemakerbill/brightforth-wallet-service) | 9105 | Wallets, providers, the escrow ledger | Decide who may be paid |
+| [AI](https://github.com/peacemakerbill/brightforth-ai-service) | 9106 | Nothing, it is stateless | Make decisions |
+| [C2B Hakikisha](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | 9110 | A copy of the wallet accounts that can take paybill money | Move money |
+
+Every service checks tokens with the public key and the `/internal/revocations` list from the auth service. Money moves only inside the wallet, and the funding service asks it to.
 
 ## Architecture
 
