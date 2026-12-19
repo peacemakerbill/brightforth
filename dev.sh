@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start or stop all of Brightforth locally.   ./dev.sh start | stop | status | consoles [start|stop|status]
+# Start or stop all of Brightforth locally.   ./dev.sh start | stop | status | rebuild | consoles [start|stop|status]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
@@ -60,8 +60,13 @@ case "${1:-start}" in
       present "$s" || { echo "$s is not cloned here, skipping"; continue; }
       pidf="$LOGS/$s.pid"
       if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then echo "$s already running"; continue; fi
-      jar="$ROOT/brightforth-$s-service/target/brightforth-$s-service-1.0.0.jar"
-      [ -f "$jar" ] || (cd "$ROOT/brightforth-$s-service" && ./mvnw -q -DskipTests package)
+      dir="$ROOT/brightforth-$s-service"
+      jar="$dir/target/brightforth-$s-service-1.0.0.jar"
+      # A jar is only as new as the code it was built from, so a service is built again when its code or pom is newer.
+      if [ ! -f "$jar" ] || [ -n "$(find "$dir/src" "$dir/pom.xml" -newer "$jar" -print -quit 2>/dev/null)" ]; then
+        echo "building $s (its code is newer than its jar)"
+        (cd "$dir" && ./mvnw -q -DskipTests package) || { echo "$s did not build. Scroll up for the reason."; exit 1; }
+      fi
       (cd "$ROOT/brightforth-$s-service" && exec nohup java -jar "$jar" > "$LOGS/$s.log" 2>&1) &
       echo $! > "$pidf"
       echo "started $s   (log: brightforth/logs/$s.log)"
@@ -86,6 +91,12 @@ case "${1:-start}" in
     done
     consoles status
     ;;
+  rebuild)
+    for s in "${SERVICES[@]}"; do
+      present "$s" || continue
+      echo "building $s"
+      (cd "$ROOT/brightforth-$s-service" && ./mvnw -q -DskipTests package) || { echo "$s did not build. Scroll up for the reason."; exit 1; }
+    done ;;
   consoles) consoles "${2:-start}" ;;
-  *) echo "usage: ./dev.sh start|stop|status|consoles [start|stop|status]"; exit 1 ;;
+  *) echo "usage: ./dev.sh start|stop|status|rebuild|consoles [start|stop|status]"; exit 1 ;;
 esac
