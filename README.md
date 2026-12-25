@@ -15,6 +15,7 @@ This repository is the place to start. It has the local tooling and the guides f
 - [Architecture](#architecture)
 - [Running it locally](#running-it-locally)
 - [Deploying to a server](#deploying-to-a-server)
+- [Trying the API](#trying-the-api)
 - [Day-to-day commands](#day-to-day-commands)
 
 ## How it works
@@ -304,6 +305,16 @@ Voice and video need a LiveKit server with TURN. Follow [the LiveKit guide](http
 
 This guide is written from the Dockerfiles and configuration in these repositories. Rehearse it on a staging server first. Taking money from the public also has licensing and data protection requirements (in Kenya, the Central Bank and the Data Protection Act, 2019) that no README can cover.
 
+## Trying the API
+
+Every service has a console and a Postman collection, so the API can be tried without the app.
+
+- **Consoles.** `./dev.sh start` runs each service and serves its console on its port plus 100 (auth http://localhost:9201, social 9202, messenger 9203, funding 9204, wallet 9205, AI 9206, Hakikisha 9210). `./dev.sh consoles` serves only the consoles. They are for development, so keep them off public servers.
+- **Signing in.** Each console signs in with a password, a passkey or a social account. Google, GitHub, Facebook and Apple are listed on every console and become clickable when their keys are in the auth service `.env`. A first social sign-in creates the account.
+- **All endpoints.** The Developer section of each console lists every route of that service with a request form and the answer underneath, taken from the controllers, so it never falls behind the code.
+- **Postman.** Each service repository has a collection in `postman/` with a request for every route. Import it, set `email` and `password`, run Login, and call anything.
+- **Routes in text.** Each service repository also has `docs/api.md`, a table of every route with who may call it and what the request body holds.
+
 ## Day-to-day commands
 
 Run from this repository.
@@ -313,6 +324,8 @@ Run from this repository.
 | Start all services | `./dev.sh start` |
 | See what is running | `./dev.sh status` |
 | Stop all services | `./dev.sh stop` |
+| Serve only the consoles | `./dev.sh consoles` |
+| Stop only the consoles | `./dev.sh consoles stop` |
 | Follow one service's log | `tail -f logs/wallet.log` |
 | Follow LiveKit's log | `docker compose logs -f livekit` |
 
@@ -324,8 +337,8 @@ The longer product plan is in [docs/PLAN.md](docs/PLAN.md).
 |---|---|
 | **brightforth** (this repository) | Start here: architecture, local setup, production deployment |
 | [brightforth-auth-service](https://github.com/peacemakerbill/brightforth-auth-service) | Accounts, sign-in, 2FA, passkeys, KYC, roles |
-| [brightforth-social-service](https://github.com/peacemakerbill/brightforth-social-service) | Profiles, feed, follows, reviews, reports |
-| [brightforth-messenger-service](https://github.com/peacemakerbill/brightforth-messenger-service) | Chats, groups, statuses, files, voice and video calls |
+| [brightforth-social-service](https://github.com/peacemakerbill/brightforth-social-service) | Profiles with cover photos, feed, follows, star reviews, people cards, reports |
+| [brightforth-messenger-service](https://github.com/peacemakerbill/brightforth-messenger-service) | Chats, groups, statuses, files, replies, editing, forwarding, emoji reactions, voice and video calls |
 | [brightforth-funding-service](https://github.com/peacemakerbill/brightforth-funding-service) | Campaigns, contributions, milestone releases, refunds |
 | [brightforth-wallet-service](https://github.com/peacemakerbill/brightforth-wallet-service) | Double-entry ledger, M-Pesa deposits and payouts, paybill, withdrawals |
 | [brightforth-c2b-hakikisha-service](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | Name lookup that Safaricom calls before a paybill payment |
