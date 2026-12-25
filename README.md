@@ -310,7 +310,7 @@ This guide is written from the Dockerfiles and configuration in these repositori
 Every service has a console and a Postman collection, so the API can be tried without the app.
 
 - **Consoles.** `./dev.sh start` runs each service and serves its console on its port plus 100 (auth http://localhost:9201, social 9202, messenger 9203, funding 9204, wallet 9205, AI 9206, Hakikisha 9210). `./dev.sh consoles` serves only the consoles. They are for development, so keep them off public servers.
-- **Signing in.** Each console has separate pages for sign in, create account, forgot and reset password, resend activation and the second step, and signs in with a password, a passkey or a social account. Google, GitHub, Facebook and X show their own logos on every console and work once their keys are in the auth service `.env`. A first social sign-in creates the account.
+- **Signing in.** Each console has separate pages for sign in, create account, forgot and reset password, resend activation and the second step, and signs in with a password, a passkey or a social account. Google, GitHub and Facebook show their own logos on every console and work once their keys are in the auth service `.env`. A first social sign-in creates the account.
 - **All endpoints.** The Developer section of each console lists every route of that service with a request form and the answer underneath, taken from the controllers, so it never falls behind the code.
 - **Postman.** Each service repository has a collection in `postman/` with a request for every route. Import it, set `email` and `password`, run Login, and call anything.
 - **Routes in text.** Each service repository also has `docs/api.md`, a table of every route with who may call it and what the request body holds.
