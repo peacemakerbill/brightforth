@@ -1,6 +1,8 @@
 <img src="docs/assets/banner.svg" width="100%" alt="Brightforth">
 
-# Brightforth
+# <img src="docs/assets/icons/target.svg" width="28" height="28" alt="">&nbsp;Brightforth
+
+![Java 21](https://img.shields.io/badge/Java-21-FF5A36?labelColor=101014) ![Spring Boot 4.2](https://img.shields.io/badge/Spring%20Boot-4.2-1F7A4D?labelColor=101014) ![MongoDB database](https://img.shields.io/badge/MongoDB-database-1F7A4D?labelColor=101014) ![Flutter client](https://img.shields.io/badge/Flutter-client-2563EB?labelColor=101014) ![LiveKit calls](https://img.shields.io/badge/LiveKit-calls-4B4B57?labelColor=101014) ![Services 7](https://img.shields.io/badge/Services-7-4B4B57?labelColor=101014)
 
 Brightforth is a funding platform for two situations: someone has a project and no capital, or someone has a debt they cannot clear. Members verify their identity and publish a campaign, sponsors contribute, and the money is held and then released one milestone at a time as evidence comes in. Debt campaigns pay the creditor, not the applicant.
 
@@ -8,7 +10,7 @@ Around that are the things a community needs: profiles and a feed, chat, and voi
 
 This repository is the place to start. It has the local tooling and the guides for running and deploying the whole platform.
 
-## Contents
+## <img src="docs/assets/icons/bolt.svg" width="22" height="22" alt="">&nbsp;Contents
 
 - [How it works](#how-it-works)
 - [A campaign from start to finish](#a-campaign-from-start-to-finish)
@@ -18,13 +20,13 @@ This repository is the place to start. It has the local tooling and the guides f
 - [Trying the API](#trying-the-api)
 - [Day-to-day commands](#day-to-day-commands)
 
-## How it works
+## <img src="docs/assets/icons/map.svg" width="22" height="22" alt="">&nbsp;How it works
 
 <img src="docs/assets/flow.svg" width="100%" alt="Verify, publish, raise, hold, release">
 
 <img src="docs/assets/divider.svg" width="100%" alt="">
 
-## A campaign from start to finish
+## <img src="docs/assets/icons/bolt.svg" width="22" height="22" alt="">&nbsp;A campaign from start to finish
 
 <img src="docs/assets/seq-journey.svg" width="100%" alt="Sequence: a campaign from sign-up to payout">
 
@@ -48,7 +50,7 @@ This repository is the place to start. It has the local tooling and the guides f
 
 Every service checks tokens with the public key and the `/internal/revocations` list from the auth service. Money moves only inside the wallet, and the funding service asks it to.
 
-## Architecture
+## <img src="docs/assets/icons/layers.svg" width="22" height="22" alt="">&nbsp;Architecture
 
 <img src="docs/assets/platform.svg" width="100%" alt="A Flutter app talking to the services, backed by MongoDB, LiveKit and M-Pesa">
 
@@ -70,7 +72,7 @@ Two secrets tie the services together:
 - **The JWT key pair.** Auth signs tokens with the private key. All six verify them with the public key.
 - **`INTERNAL_API_KEY`.** Authenticates calls from one service to another. Same value everywhere.
 
-## Running it locally
+## <img src="docs/assets/icons/rocket.svg" width="22" height="22" alt="">&nbsp;Running it locally
 
 These steps are for Linux or macOS. Allow about fifteen minutes the first time, most of it downloads.
 
@@ -171,7 +173,7 @@ cd brightforth-flutter-frontend
 
 Open **http://localhost:2000** and sign in with the admin account from step 5, or register a new one. Without an email provider configured, the activation code is printed in `brightforth/logs/auth.log`.
 
-## Deploying to a server
+## <img src="docs/assets/icons/cloud.svg" width="22" height="22" alt="">&nbsp;Deploying to a server
 
 This is the simplest production setup that works: one Ubuntu server, Docker for the services, Caddy for HTTPS. Adjust from there.
 
@@ -305,7 +307,7 @@ Voice and video need a LiveKit server with TURN. Follow [the LiveKit guide](http
 
 This guide is written from the Dockerfiles and configuration in these repositories. Rehearse it on a staging server first. Taking money from the public also has licensing and data protection requirements (in Kenya, the Central Bank and the Data Protection Act, 2019) that no README can cover.
 
-## Trying the API
+## <img src="docs/assets/icons/route.svg" width="22" height="22" alt="">&nbsp;Trying the API
 
 Every service has a console and a Postman collection, so the API can be tried without the app.
 
@@ -315,7 +317,7 @@ Every service has a console and a Postman collection, so the API can be tried wi
 - **Postman.** Each service repository has a collection in `postman/` with a request for every route. Import it, set `email` and `password`, run Login, and call anything.
 - **Routes in text.** Each service repository also has `docs/api.md`, a table of every route with who may call it and what the request body holds.
 
-## Day-to-day commands
+## <img src="docs/assets/icons/bolt.svg" width="22" height="22" alt="">&nbsp;Day-to-day commands
 
 Run from this repository.
 
@@ -331,7 +333,7 @@ Run from this repository.
 
 The longer product plan is in [docs/PLAN.md](docs/PLAN.md).
 
-## Other repositories
+## <img src="docs/assets/icons/link.svg" width="22" height="22" alt="">&nbsp;Other repositories
 
 | Repository | Contents |
 |---|---|
