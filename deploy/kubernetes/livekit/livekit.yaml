@@ -1,0 +1,45 @@
+# Voice and video calls. It uses the node's own network, so open these on the node's firewall:
+# 7881/tcp and 7882/udp. Signalling (7880) goes through the ingress as calls.your-domain.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: livekit
+spec:
+  replicas: 1
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: livekit}
+  template:
+    metadata:
+      labels: {app: livekit}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      hostNetwork: true
+      dnsPolicy: ClusterFirstWithHostNet
+      containers:
+        - name: livekit
+          image: livekit/livekit-server:latest
+          env:
+            - name: LIVEKIT_CONFIG
+              value: |
+                port: 7880
+                rtc:
+                  tcp_port: 7881
+                  udp_port: 7882
+                  use_external_ip: true
+            - name: LIVEKIT_KEYS
+              valueFrom:
+                secretKeyRef: {name: livekit-keys, key: LIVEKIT_KEYS}
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            limits: {memory: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: livekit
+spec:
+  selector: {app: livekit}
+  ports:
+    - {port: 7880, targetPort: 7880}

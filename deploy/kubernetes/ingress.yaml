@@ -1,0 +1,69 @@
+# Server mode only. k8s.sh puts your domain in place of __DOMAIN__ and your TLS issuer in place of __ISSUER__.
+# It expects the ingress-nginx controller and cert-manager. /internal/ paths are for the services alone, so
+# they are pointed at a service with nothing behind it.
+apiVersion: v1
+kind: Service
+metadata:
+  name: blocked
+spec:
+  ports:
+    - {port: 80}
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: brightforth
+  annotations:
+    cert-manager.io/cluster-issuer: __ISSUER__
+    nginx.ingress.kubernetes.io/proxy-body-size: 500m
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  ingressClassName: nginx
+  tls:
+    - secretName: brightforth-tls
+      hosts: [app.__DOMAIN__, auth.__DOMAIN__, social.__DOMAIN__, messenger.__DOMAIN__, funding.__DOMAIN__, wallet.__DOMAIN__, ai.__DOMAIN__, hakikisha.__DOMAIN__, calls.__DOMAIN__]
+  rules:
+    - host: app.__DOMAIN__
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: web, port: {number: 80}}}}
+    - host: auth.__DOMAIN__
+      http:
+        paths:
+          - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: auth, port: {number: 9101}}}}
+    - host: social.__DOMAIN__
+      http:
+        paths:
+          - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: social, port: {number: 9102}}}}
+    - host: messenger.__DOMAIN__
+      http:
+        paths:
+          - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: messenger, port: {number: 9103}}}}
+    - host: funding.__DOMAIN__
+      http:
+        paths:
+          - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: funding, port: {number: 9104}}}}
+    - host: wallet.__DOMAIN__
+      http:
+        paths:
+          - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: wallet, port: {number: 9105}}}}
+    - host: ai.__DOMAIN__
+      http:
+        paths:
+          - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: ai, port: {number: 9106}}}}
+    - host: hakikisha.__DOMAIN__
+      http:
+        paths:
+          - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: c2b-hakikisha, port: {number: 9110}}}}
+    - host: calls.__DOMAIN__
+      http:
+        paths:
+          - {path: /, pathType: Prefix, backend: {service: {name: livekit, port: {number: 7880}}}}

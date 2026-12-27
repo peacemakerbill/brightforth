@@ -177,6 +177,8 @@ Open **http://localhost:2000** and sign in with the admin account from step 5, o
 
 This is the simplest production setup that works: one Ubuntu server, Docker for the services, Caddy for HTTPS. Adjust from there.
 
+To run the platform on a cluster instead, see [Brightforth on Kubernetes](deploy/kubernetes/README.md).
+
 ### 1. Prepare
 
 - A server with 4 GB of RAM or more, with Docker and [Caddy](https://caddyserver.com/docs/install) installed

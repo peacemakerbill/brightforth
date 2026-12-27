@@ -1,0 +1,75 @@
+# A single MongoDB with a replica set, which the services need for transactions. It has no password, so the
+# network rule below lets only Brightforth's own services reach it. For real money use a managed database:
+# set MONGO=env in settings.conf and put its address in each service's .env.
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongo
+spec:
+  serviceName: mongo
+  replicas: 1
+  selector:
+    matchLabels: {app: mongo}
+  template:
+    metadata:
+      labels: {app: mongo}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      containers:
+        - name: mongo
+          image: mongo:7
+          args: ["--replSet", "rs0", "--bind_ip_all"]
+          ports:
+            - {containerPort: 27017}
+          volumeMounts:
+            - {name: data, mountPath: /data/db}
+          # The first check also creates the replica set.
+          readinessProbe:
+            exec:
+              command:
+                - mongosh
+                - --quiet
+                - --eval
+                - "try { rs.status() } catch (e) { rs.initiate({_id:'rs0',members:[{_id:0,host:'mongo-0.mongo:27017'}]}) }; if (!db.hello().isWritablePrimary) quit(1)"
+            periodSeconds: 5
+            timeoutSeconds: 10
+            failureThreshold: 30
+          resources:
+            requests: {cpu: 200m, memory: 512Mi}
+            limits: {memory: 2Gi}
+  volumeClaimTemplates:
+    - metadata:
+        name: data
+      spec:
+        accessModes: [ReadWriteOnce]
+        resources:
+          requests: {storage: 20Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongo
+spec:
+  clusterIP: None
+  publishNotReadyAddresses: true
+  selector: {app: mongo}
+  ports:
+    - {port: 27017}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mongo-from-brightforth-only
+spec:
+  podSelector:
+    matchLabels: {app: mongo}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app.kubernetes.io/part-of: brightforth}
+        - podSelector:
+            matchLabels: {app: mongo}
+      ports:
+        - {port: 27017}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 130" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="880" height="130" rx="16" fill="#101014"/>
+<rect x="20" y="35" width="180" height="60" rx="14" fill="#1A1A20" stroke="#2563EB" stroke-width="1.5"><animate attributeName="stroke" values="#2563EB;#FF5A36;#2563EB" keyTimes="0;0.12;1" dur="6s" begin="0.0s" repeatCount="indefinite"/></rect>
+<text x="110" y="61" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Your .env files</text><text x="110" y="81" text-anchor="middle" fill="#B5B5C0" font-size="12">read at deploy time</text>
+<line x1="204" y1="65" x2="236" y2="65" stroke="#8A8A96" stroke-width="2" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></line>
+<rect x="240" y="35" width="180" height="60" rx="14" fill="#1A1A20" stroke="#2563EB" stroke-width="1.5"><animate attributeName="stroke" values="#2563EB;#FF5A36;#2563EB" keyTimes="0;0.12;1" dur="6s" begin="1.5s" repeatCount="indefinite"/></rect>
+<text x="330" y="61" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Cluster secrets</text><text x="330" y="81" text-anchor="middle" fill="#B5B5C0" font-size="12">one per service</text>
+<line x1="424" y1="65" x2="456" y2="65" stroke="#8A8A96" stroke-width="2" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></line>
+<rect x="460" y="35" width="180" height="60" rx="14" fill="#1A1A20" stroke="#2563EB" stroke-width="1.5"><animate attributeName="stroke" values="#2563EB;#FF5A36;#2563EB" keyTimes="0;0.12;1" dur="6s" begin="3.0s" repeatCount="indefinite"/></rect>
+<text x="550" y="61" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Seven services</text><text x="550" y="81" text-anchor="middle" fill="#B5B5C0" font-size="12">health checked</text>
+<line x1="644" y1="65" x2="676" y2="65" stroke="#8A8A96" stroke-width="2" stroke-dasharray="6 5"><animate attributeName="stroke-dashoffset" from="22" to="0" dur="1s" repeatCount="indefinite"/></line>
+<rect x="680" y="35" width="180" height="60" rx="14" fill="#1A1A20" stroke="#2563EB" stroke-width="1.5"><animate attributeName="stroke" values="#2563EB;#FF5A36;#2563EB" keyTimes="0;0.12;1" dur="6s" begin="4.5s" repeatCount="indefinite"/></rect>
+<text x="770" y="61" text-anchor="middle" fill="#FFFFFF" font-size="15" font-weight="700">Your browser</text><text x="770" y="81" text-anchor="middle" fill="#B5B5C0" font-size="12">app and consoles</text>
+</svg>
