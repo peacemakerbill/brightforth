@@ -175,139 +175,15 @@ Open **http://localhost:2000** and sign in with the admin account from step 5, o
 
 ## <img src="docs/assets/icons/cloud.svg" width="22" height="22" alt="">&nbsp;Deploying to a server
 
-This is the simplest production setup that works: one Ubuntu server, Docker for the services, Caddy for HTTPS. Adjust from there.
+Pick the guide for where it will run. Each one covers setting up, checking and updating.
 
-To run the platform on a cluster instead, see [Brightforth on Kubernetes](deploy/kubernetes/README.md).
-
-### 1. Prepare
-
-- A server with 4 GB of RAM or more, with Docker and [Caddy](https://caddyserver.com/docs/install) installed
-- A MongoDB replica set with authentication on. [MongoDB Atlas](https://www.mongodb.com/atlas) is the least work
-- DNS records pointing at the server: `app`, `auth`, `social`, `messenger`, `funding`, `wallet`, `ai` and, for paybill name lookups, `hakikisha` under your domain
-
-### 2. Build the images
-
-```bash
-mkdir /opt/brightforth && cd /opt/brightforth
-for s in auth social messenger funding wallet c2b-hakikisha ai; do
-  git clone https://github.com/peacemakerbill/brightforth-$s-service.git
-  docker build -t brightforth-$s brightforth-$s-service
-done
-```
-
-### 3. Write the environment files
-
-For each service, copy its template and fill it in:
-
-```bash
-for s in auth social messenger funding wallet c2b-hakikisha ai; do
-  cp brightforth-$s-service/deploy/env/production.env.example $s.env
-  chmod 600 $s.env
-done
-```
-
-Generate new keys for production. Do not reuse the ones from your laptop. The services reach each other by container name, so add:
-
-```text
-# every file except auth.env
-AUTH_SERVICE_URL=http://auth:9101
-
-# auth.env
-SOCIAL_SERVICE_URL=http://social:9102
-
-# funding.env and c2b-hakikisha.env
-WALLET_SERVICE_URL=http://wallet:9105
-```
-
-Each service's README lists the rest of its variables.
-
-### 4. Start the containers
-
-```bash
-docker network create brightforth
-for s in auth social messenger funding wallet c2b-hakikisha ai; do
-  case $s in auth) port=9101;; social) port=9102;; messenger) port=9103;; funding) port=9104;; wallet) port=9105;; ai) port=9106;; c2b-hakikisha) port=9110;; esac
-  extra=""
-  [ $s = messenger ] && extra="-v brightforth-files:/data -e STORAGE_ROOT=/data/uploads -e CALLS_RECORDINGS_DIR=/data/recordings"
-  docker run -d --name $s --network brightforth --restart unless-stopped \
-    --env-file $s.env -e PORT=$port -p 127.0.0.1:$port:$port $extra brightforth-$s
-done
-```
-
-The containers run as an unprivileged user (65534). Give it the uploads volume once:
-
-```bash
-docker run --rm -v brightforth-files:/data alpine chown -R 65534 /data
-docker restart messenger
-```
-
-### 5. Put Caddy in front
-
-`/etc/caddy/Caddyfile`, with your domain in place of `example.com`:
-
-```text
-(service) {
-    @internal path /internal/* /console /console/*
-    respond @internal 404
-    reverse_proxy 127.0.0.1:{args[0]}
-}
-
-auth.example.com {
-    import service 9101
-}
-social.example.com {
-    import service 9102
-}
-messenger.example.com {
-    import service 9103
-}
-funding.example.com {
-    import service 9104
-}
-wallet.example.com {
-    import service 9105
-}
-ai.example.com {
-    import service 9106
-}
-hakikisha.example.com {
-    import service 9110
-}
-
-app.example.com {
-    root * /var/www/brightforth
-    try_files {path} /index.html
-    file_server
-}
-```
-
-`sudo systemctl reload caddy`. Caddy obtains the certificates and handles WebSocket upgrades itself.
-
-### 6. Publish the web app
-
-On your machine, set your addresses in `config/env/production.json`, then:
-
-```bash
-cd brightforth-flutter-frontend
-flutter build web --release --dart-define-from-file=config/env/production.json
-rsync -av build/web/ you@your-server:/var/www/brightforth/
-```
-
-### 7. Calls
-
-Voice and video need a LiveKit server with TURN. Follow [the LiveKit guide](https://github.com/peacemakerbill/brightforth-messenger-service/blob/main/deploy/livekit/README.md). Everything else works without it.
-
-### 8. Check before you invite anyone
-
-- [ ] `https://auth.example.com/health` responds
-- [ ] `https://auth.example.com/internal/revocations` returns 404
-- [ ] `ALLOWED_ORIGINS` is `https://app.example.com` on every service
-- [ ] `CONSOLE_ENABLED=false`, `MAIL_LOG_CODES=false`
-- [ ] SMTP is configured, so people receive their activation codes
-- [ ] Database backups run, and you have restored one
-- [ ] `KYC_HASH_PEPPER` and the JWT private key are backed up somewhere other than this server
-
-This guide is written from the Dockerfiles and configuration in these repositories. Rehearse it on a staging server first. Taking money from the public also has licensing and data protection requirements (in Kenya, the Central Bank and the Data Protection Act, 2019) that no README can cover.
+| Where | Guide |
+|---|---|
+| Start here | [Deploying Brightforth](deploy/README.md) |
+| Kubernetes, testing and live | [Kubernetes](deploy/kubernetes/README.md) |
+| One server with Docker | [Docker and a single server](deploy/docker/README.md) |
+| Hosted platforms | [Coolify](deploy/coolify/README.md), [Railway](deploy/railway/README.md), [Render](deploy/render/README.md), [Fly.io](deploy/fly/README.md) |
+| Something is broken | [Errors and fixes](deploy/troubleshooting/README.md) |
 
 ## <img src="docs/assets/icons/route.svg" width="22" height="22" alt="">&nbsp;Trying the API
 
