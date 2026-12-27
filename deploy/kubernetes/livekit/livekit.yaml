@@ -28,6 +28,9 @@ spec:
                   tcp_port: 7881
                   udp_port: 7882
                   use_external_ip: true
+                  # A node gives every pod link the same address, and LiveKit cannot open one address twice.
+                  ips:
+                    excludes: [10.244.0.0/16]
             - name: LIVEKIT_KEYS
               valueFrom:
                 secretKeyRef: {name: livekit-keys, key: LIVEKIT_KEYS}

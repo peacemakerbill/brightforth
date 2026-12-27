@@ -7,6 +7,7 @@ ROOT="$(cd "$HERE/../../.." && pwd)"
 NS=brightforth
 SERVICES=(auth social messenger funding wallet ai c2b-hakikisha)
 MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightforth TAG=local MONGO=cluster LIVEKIT=yes FILES=cluster FILES_DIR=
+TIME_ZONE=
 BACKUP_DIR="$HOME/brightforth-backups" KEEP_DAYS=14 BACKUP_COPY_TO= BACKUP_MONGO_URI=
 # shellcheck source=/dev/null
 source "$HERE/settings.conf"
@@ -45,7 +46,16 @@ check_mode() {
 }
 livekit_on() {
   local f; f="$(repo messenger)/.env"
-  [ "$MODE" != tunnel ] && [ "$LIVEKIT" = yes ] && [ -f "$f" ] && [ -n "$(env_value "$f" LIVEKIT_API_KEY)" ] && [ -n "$(env_value "$f" LIVEKIT_API_SECRET)" ]
+  [ "$MODE" != tunnel ] && [ "$LIVEKIT" = yes ] && [ -f "$f" ] && [ -n "$(env_value "$f" LIVEKIT_API_KEY)" ] && [ -n "$(env_value "$f" LIVEKIT_API_SECRET)" ] || return 1
+  # On this computer, an address elsewhere in the .env (LiveKit Cloud) is used as it is.
+  [ "$MODE" != local ] || case "$(env_value "$f" LIVEKIT_URL)" in ""|*//localhost*|*//127.0.0.1*) ;; *) return 1 ;; esac
+}
+# Services store times as local wall-clock time, so the cluster has to use the same zone as this computer.
+time_zone() {
+  local z="$TIME_ZONE"
+  [ -n "$z" ] || z="$(cat /etc/timezone 2>/dev/null || true)"
+  [ -n "$z" ] || z="$(timedatectl show -p Timezone --value 2>/dev/null || true)"
+  echo "${z:-UTC}"
 }
 
 # A local cluster that can see the files folder. The folder has to be named when the cluster is made.
@@ -157,7 +167,12 @@ secrets() {
 urls() {
   local s db app="https://app.$DOMAIN"
   for s in "${SERVICES[@]}"; do
-    local opts=()
+    local opts=("--from-literal=TZ=$(time_zone)")
+    if [ $s = messenger ] && livekit_on; then
+      opts+=(--from-literal=LIVEKIT_API_URL=http://livekit:7880)
+      # 9107 is the port ./dev.sh uses; forward opens it here too.
+      [ "$MODE" != local ] || opts+=(--from-literal=LIVEKIT_URL=ws://localhost:9107)
+    fi
     if [ "$MONGO" = cluster ]; then
       case $s in wallet) db=brightforth_wallet_usd ;; c2b-hakikisha) db=brightforth_hakikisha ;; *) db=brightforth_$s ;; esac
       opts+=("--from-literal=MONGODB_URI=mongodb://mongo:27017/$db?replicaSet=rs0")
@@ -180,6 +195,20 @@ urls() {
   done
 }
 
+# On this computer the browser sends call audio and video straight to the cluster node's address.
+run_livekit() {
+  local file="$HERE/livekit/livekit.yaml" ip=""
+  if [ "$MODE" = local ]; then
+    ip="$(kubectl get nodes -o 'jsonpath={.items[0].status.addresses[?(@.type=="InternalIP")].address}')"
+    ip="${ip%% *}"
+    [ -n "$ip" ] || die "Could not read the address of the cluster node"
+    sed "s/^\( *\)use_external_ip: true$/\1use_external_ip: false\n\1node_ip: $ip/" "$file" | k apply -f -
+  else
+    k apply -f "$file"
+  fi
+  k rollout status deployment/livekit --timeout=300s || die "LiveKit did not start. See: bash k8s.sh logs livekit"
+}
+
 up() {
   need kubectl; need git; check_mode
   if [ "$FILES" = computer ] && [[ "$(kubectl config current-context 2>/dev/null)" == kind-* ]]; then
@@ -191,7 +220,7 @@ up() {
   urls
   [ "$MONGO" != cluster ] || { k apply -f "$HERE/mongo.yaml"; k rollout status statefulset/mongo --timeout=300s; }
   render | kubectl apply -f -
-  if [[ " ${SERVICES[*]} " != *" messenger "* ]]; then :; elif livekit_on; then k apply -f "$HERE/livekit/livekit.yaml"; else echo "calls: LiveKit is not being run"; fi
+  if [[ " ${SERVICES[*]} " != *" messenger "* ]]; then :; elif livekit_on; then run_livekit; else echo "calls: LiveKit is not being run"; fi
   if [ "$MODE" = server ]; then sed "s/__DOMAIN__/$DOMAIN/g; s/__ISSUER__/$ISSUER/g" "$HERE/ingress.yaml" | k apply -f -; fi
   if [ "$MODE" = tunnel ] && [ -z "$ONLY" ]; then
     sed "s/__DOMAIN__/$DOMAIN/g" "$HERE/tunnel.yaml" | k apply -f -
@@ -210,7 +239,9 @@ forward() {
   [ "$MODE" = local ] || die "forward is for MODE=local. Open https://app.$DOMAIN"
   local pids=() x
   trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
-  for x in auth:9101:9101 social:9102:9102 messenger:9103:9103 funding:9104:9104 wallet:9105:9105 ai:9106:9106 c2b-hakikisha:9110:9110 web:2000:80; do
+  local calls=""
+  ! k get deployment livekit >/dev/null 2>&1 || calls=livekit:9107:7880
+  for x in $calls auth:9101:9101 social:9102:9102 messenger:9103:9103 funding:9104:9104 wallet:9105:9105 ai:9106:9106 c2b-hakikisha:9110:9110 web:2000:80; do
     IFS=: read -r name from to <<<"$x"
     k port-forward "service/$name" "$from:$to" >/dev/null &
     pids+=($!)

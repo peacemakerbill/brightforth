@@ -25,7 +25,7 @@ bash deploy/kubernetes/k8s.sh forward      # leave it running
 
 The app is at `http://localhost:2000` and the consoles at `http://localhost:9101/console/` to `9106`, and `9110`.
 
-With `MONGO=cluster` the database starts empty. With `FILES=computer` uploaded files stay in your own folder, shared with `./dev.sh`; this needs the cluster made by `k8s.sh cluster`. Voice and video calls do not work through `forward`, which cannot carry their media.
+With `MONGO=cluster` the database starts empty. With `FILES=computer` uploaded files stay in your own folder, shared with `./dev.sh`; this needs the cluster made by `k8s.sh cluster`. Calls work in the browser on the computer that runs the cluster (Linux): signalling goes through `forward`, and audio and video go straight to the cluster node. Other devices need `MODE=server` or LiveKit Cloud.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 
