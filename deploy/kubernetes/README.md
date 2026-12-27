@@ -63,7 +63,7 @@ bash deploy/kubernetes/k8s.sh up           # waits until each service is healthy
 bash deploy/kubernetes/k8s.sh forward      # leave it running
 ```
 
-The app is at `http://localhost:2000`, the consoles at `http://localhost:9101/console/` to `9106`, and `9110`. After a new build, refresh the browser with Ctrl+Shift+R.
+The app is at `http://localhost:2000`, the consoles at `http://localhost:9101/console/` to `9107`. After a new build, refresh the browser with Ctrl+Shift+R.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 
@@ -92,7 +92,7 @@ Calls: in `local` mode they work in the browser on the computer that runs the cl
 
 ```bash
 kubectl -n brightforth get pods                       # every line 1/1 Running
-for p in 9101 9102 9103 9104 9105 9106 9110; do printf '%s ' $p; curl -s -m 5 http://localhost:$p/health; echo; done
+for p in 9101 9102 9103 9104 9105 9106 9107; do printf '%s ' $p; curl -s -m 5 http://localhost:$p/health; echo; done
 curl -sI http://localhost:2000 | head -1
 ```
 

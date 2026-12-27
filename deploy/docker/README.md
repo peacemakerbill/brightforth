@@ -39,7 +39,7 @@ WALLET_SERVICE_URL=http://wallet:9105    # funding.env and c2b-hakikisha.env
 cd /opt/brightforth
 docker network create brightforth
 for s in auth social messenger funding wallet c2b-hakikisha ai; do
-  case $s in auth) port=9101;; social) port=9102;; messenger) port=9103;; funding) port=9104;; wallet) port=9105;; ai) port=9106;; c2b-hakikisha) port=9110;; esac
+  case $s in auth) port=9101;; social) port=9102;; messenger) port=9103;; funding) port=9104;; wallet) port=9105;; ai) port=9106;; c2b-hakikisha) port=9107;; esac
   files=""
   case $s in
     auth|social) files="-v brightforth-$s:/data -e STORAGE_ROOT=/data/files" ;;
@@ -87,7 +87,7 @@ ai.example.com {
     import service 9106
 }
 hakikisha.example.com {
-    import service 9110
+    import service 9107
 }
 app.example.com {
     root * /var/www/brightforth

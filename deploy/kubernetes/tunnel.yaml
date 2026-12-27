@@ -14,7 +14,7 @@ data:
       funding.__DOMAIN__    http://funding.brightforth.svc.cluster.local:9104;
       wallet.__DOMAIN__     http://wallet.brightforth.svc.cluster.local:9105;
       ai.__DOMAIN__         http://ai.brightforth.svc.cluster.local:9106;
-      hakikisha.__DOMAIN__  http://c2b-hakikisha.brightforth.svc.cluster.local:9110;
+      hakikisha.__DOMAIN__  http://c2b-hakikisha.brightforth.svc.cluster.local:9107;
       default               "";
     }
     server {

@@ -747,7 +747,7 @@ The admin login is in `brightforth-auth-service/.env` (`ADMIN_EMAIL` and `ADMIN_
 | What | Port |
 |---|---|
 | Auth, social, messenger, funding, wallet, AI | 9101 to 9106 (each has a console at `/console`) |
-| LiveKit signalling | 9107 |
+| LiveKit signalling | 9100 |
 | LiveKit media over TCP | 9108 |
 | LiveKit media over UDP | 9109 |
 | MongoDB | 27027 |

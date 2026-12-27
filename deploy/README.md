@@ -37,7 +37,7 @@ Start here: pick where it will run, read "What every setup needs", then follow t
 | funding | 9104 | auth, wallet | No |
 | wallet | 9105 | auth | No |
 | ai | 9106 | auth | No |
-| c2b-hakikisha | 9110 | auth, wallet | No (only for M-Pesa paybill name lookups) |
+| c2b-hakikisha | 9107 | auth, wallet | No (only for M-Pesa paybill name lookups) |
 | web app | 80 or your web server | all of the above | No |
 | MongoDB | 27017 | | Must be a replica set |
 | LiveKit | 7880, 7881, 7882 or LiveKit Cloud | | Only needed for calls |

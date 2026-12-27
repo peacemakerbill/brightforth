@@ -17,7 +17,7 @@ services:
       LIVEKIT_KEYS: "${LIVEKIT_API_KEY}: ${LIVEKIT_API_SECRET}"
       # Away from LiveKit's defaults (7880, 7881, 7882) so other projects can run theirs.
       LIVEKIT_CONFIG: |
-        port: 9107
+        port: 9100
         rtc:
           tcp_port: 9108
           udp_port: 9109

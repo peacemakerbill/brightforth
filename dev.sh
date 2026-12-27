@@ -9,12 +9,12 @@ SERVICES=(auth social messenger funding wallet c2b-hakikisha ai)
 port_of() {
   case "$1" in
     auth) echo 9101 ;; social) echo 9102 ;; messenger) echo 9103 ;; funding) echo 9104 ;;
-    wallet) echo 9105 ;; ai) echo 9106 ;; c2b-hakikisha) echo 9110 ;;
+    wallet) echo 9105 ;; ai) echo 9106 ;; c2b-hakikisha) echo 9107 ;;
   esac
 }
 present() { [ -d "$ROOT/brightforth-$1-service" ]; }
 # Each service keeps a browser console in its console/ folder. This serves every one of them with python's own web server on the
-# service port plus 100 (auth 9201, social 9202, messenger 9203, funding 9204, wallet 9205, ai 9206, c2b-hakikisha 9210).
+# service port plus 100 (auth 9201, social 9202, messenger 9203, funding 9204, wallet 9205, ai 9206, c2b-hakikisha 9207).
 CONSOLE_OFFSET="${CONSOLE_OFFSET:-100}"
 console_port() { echo $(( $(port_of "$1") + CONSOLE_OFFSET )); }
 consoles() {
@@ -72,7 +72,7 @@ case "${1:-start}" in
       echo "started $s   (log: brightforth/logs/$s.log)"
     done
     consoles start
-    echo "Ports: auth 9101, social 9102, messenger 9103, funding 9104, wallet 9105, ai 9106, c2b-hakikisha 9110"
+    echo "Ports: auth 9101, social 9102, messenger 9103, funding 9104, wallet 9105, ai 9106, c2b-hakikisha 9107"
     echo "Consoles: the same numbers plus 100 (auth http://localhost:9201)"
     ;;
   stop)

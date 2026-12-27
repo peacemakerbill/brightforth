@@ -62,7 +62,7 @@ spec:
       http:
         paths:
           - {path: /internal, pathType: Prefix, backend: {service: {name: blocked, port: {number: 80}}}}
-          - {path: /, pathType: Prefix, backend: {service: {name: c2b-hakikisha, port: {number: 9110}}}}
+          - {path: /, pathType: Prefix, backend: {service: {name: c2b-hakikisha, port: {number: 9107}}}}
     - host: calls.__DOMAIN__
       http:
         paths:

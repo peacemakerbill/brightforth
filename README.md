@@ -46,7 +46,7 @@ This repository is the place to start. It has the local tooling and the guides f
 | [Funding](https://github.com/peacemakerbill/brightforth-funding-service) | 9104 | Campaigns, contributions, milestones | Hold money |
 | [Wallet](https://github.com/peacemakerbill/brightforth-wallet-service) | 9105 | Wallets, providers, the escrow ledger | Decide who may be paid |
 | [AI](https://github.com/peacemakerbill/brightforth-ai-service) | 9106 | Nothing, it is stateless | Make decisions |
-| [C2B Hakikisha](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | 9110 | A copy of the wallet accounts that can take paybill money | Move money |
+| [C2B Hakikisha](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | 9107 | A copy of the wallet accounts that can take paybill money | Move money |
 
 Every service checks tokens with the public key and the `/internal/revocations` list from the auth service. Money moves only inside the wallet, and the funding service asks it to.
 
@@ -64,7 +64,7 @@ Six Spring Boot services (Java 21, Spring Boot 4.2), a small seventh one for pay
 | [Funding](https://github.com/peacemakerbill/brightforth-funding-service) | 9104 | Campaigns and milestones | MongoDB, Auth, Wallet |
 | [Wallet](https://github.com/peacemakerbill/brightforth-wallet-service) | 9105 | Ledger, STK and paybill deposits, payouts, withdrawals | MongoDB, Auth, M-Pesa Daraja |
 | [AI](https://github.com/peacemakerbill/brightforth-ai-service) | 9106 | Writing help, translation, scam screening | A model provider |
-| [C2B Hakikisha](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | 9110 | Answers Safaricom's name lookup before a customer pays the paybill | MongoDB, Wallet |
+| [C2B Hakikisha](https://github.com/peacemakerbill/brightforth-c2b-hakikisha-service) | 9107 | Answers Safaricom's name lookup before a customer pays the paybill | MongoDB, Wallet |
 | [App](https://github.com/peacemakerbill/brightforth-flutter-frontend) | 2000 | Web, mobile and desktop client | The six services |
 
 Two secrets tie the services together:
@@ -158,7 +158,7 @@ The first start builds each service. `status` should show a line beginning with 
 | funding | http://localhost:9204 | http://localhost:9104 |
 | wallet | http://localhost:9205 | http://localhost:9105 |
 | ai | http://localhost:9206 | http://localhost:9106 |
-| c2b-hakikisha | http://localhost:9210 | http://localhost:9110 |
+| c2b-hakikisha | http://localhost:9207 | http://localhost:9107 |
 
 To serve one by hand, run `python3 -m http.server 9201` inside `brightforth-auth-service/console`. The services also serve the same files themselves at `/console` (for example http://localhost:9101/console) unless `CONSOLE_ENABLED=false`. The consoles are for development: do not put them on a public server. `./dev.sh consoles stop` stops only the consoles.
 
@@ -189,7 +189,7 @@ Pick the guide for where it will run. Each one covers setting up, checking and u
 
 Every service has a console and a Postman collection, so the API can be tried without the app.
 
-- **Consoles.** `./dev.sh start` runs each service and serves its console on its port plus 100 (auth http://localhost:9201, social 9202, messenger 9203, funding 9204, wallet 9205, AI 9206, Hakikisha 9210). `./dev.sh consoles` serves only the consoles. They are for development, so keep them off public servers.
+- **Consoles.** `./dev.sh start` runs each service and serves its console on its port plus 100 (auth http://localhost:9201, social 9202, messenger 9203, funding 9204, wallet 9205, AI 9206, Hakikisha 9207). `./dev.sh consoles` serves only the consoles. They are for development, so keep them off public servers.
 - **Signing in.** Each console has separate pages for sign in, create account, forgot and reset password, resend activation and the second step, and signs in with a password, a passkey or a social account. Google, GitHub and Facebook show their own logos on every console and work once their keys are in the auth service `.env`. A first social sign-in creates the account.
 - **All endpoints.** The Developer section of each console lists every route of that service with a request form and the answer underneath, taken from the controllers, so it never falls behind the code.
 - **Postman.** Each service repository has a collection in `postman/` with a request for every route. Import it, set `email` and `password`, run Login, and call anything.

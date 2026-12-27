@@ -170,8 +170,8 @@ urls() {
     local opts=("--from-literal=TZ=$(time_zone)")
     if [ $s = messenger ] && livekit_on; then
       opts+=(--from-literal=LIVEKIT_API_URL=http://livekit:7880)
-      # 9107 is the port ./dev.sh uses; forward opens it here too.
-      [ "$MODE" != local ] || opts+=(--from-literal=LIVEKIT_URL=ws://localhost:9107)
+      # 9100 is the port ./dev.sh uses; forward opens it here too.
+      [ "$MODE" != local ] || opts+=(--from-literal=LIVEKIT_URL=ws://localhost:9100)
     fi
     if [ "$MONGO" = cluster ]; then
       case $s in wallet) db=brightforth_wallet_usd ;; c2b-hakikisha) db=brightforth_hakikisha ;; *) db=brightforth_$s ;; esac
@@ -240,14 +240,14 @@ forward() {
   local pids=() x
   trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
   local calls=""
-  ! k get deployment livekit >/dev/null 2>&1 || calls=livekit:9107:7880
-  for x in $calls auth:9101:9101 social:9102:9102 messenger:9103:9103 funding:9104:9104 wallet:9105:9105 ai:9106:9106 c2b-hakikisha:9110:9110 web:2000:80; do
+  ! k get deployment livekit >/dev/null 2>&1 || calls=livekit:9100:7880
+  for x in $calls auth:9101:9101 social:9102:9102 messenger:9103:9103 funding:9104:9104 wallet:9105:9105 ai:9106:9106 c2b-hakikisha:9107:9107 web:2000:80; do
     IFS=: read -r name from to <<<"$x"
     k port-forward "service/$name" "$from:$to" >/dev/null &
     pids+=($!)
   done
   echo "App       http://localhost:2000"
-  echo "Consoles  http://localhost:9101/console/ (and 9102 to 9106, 9110)"
+  echo "Consoles  http://localhost:9101/console/ (and 9102 to 9107)"
   echo "Press Ctrl+C to stop."
   wait
 }
