@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Brightforth on Kubernetes.   bash k8s.sh cluster | build | up | forward | status | logs <service> | render | down
+# Brightforth on Kubernetes.   bash k8s.sh cluster | build | up | forward | status | logs <service> | render | backup | down
 # build, up and render also take one service name, for example: bash k8s.sh up auth
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -7,6 +7,7 @@ ROOT="$(cd "$HERE/../../.." && pwd)"
 NS=brightforth
 SERVICES=(auth social messenger funding wallet ai c2b-hakikisha)
 MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightforth TAG=local MONGO=cluster LIVEKIT=yes FILES=cluster FILES_DIR=
+BACKUP_DIR="$HOME/brightforth-backups" KEEP_DAYS=14 BACKUP_COPY_TO= BACKUP_MONGO_URI=
 # shellcheck source=/dev/null
 source "$HERE/settings.conf"
 # shellcheck source=/dev/null
@@ -220,8 +221,43 @@ forward() {
   wait
 }
 
+# The database and the uploaded files, kept for KEEP_DAYS days and copied to another machine when one is set.
+backup() {
+  check_mode
+  local stamp s uri; stamp="$(date +%F-%H%M)"
+  umask 077
+  mkdir -p "$BACKUP_DIR"
+  if [ "$MONGO" = cluster ]; then
+    need kubectl
+    k exec statefulset/mongo -- mongodump --quiet --archive --gzip > "$BACKUP_DIR/brightforth-db-$stamp.gz"
+  else
+    need mongodump
+    uri="${BACKUP_MONGO_URI:-$(env_value "$(repo auth)/.env" MONGODB_URI | sed -E 's#(//[^/]+)/[^?]*#\1/#')}"
+    [ -n "$uri" ] || uri="mongodb://localhost:27017/?directConnection=true"
+    # Passed through a config so that a password does not show in the process list.
+    mongodump --quiet --config=<(printf 'uri: "%s"\n' "$uri") --archive="$BACKUP_DIR/brightforth-db-$stamp.gz" --gzip
+  fi
+  if [ "$FILES" = computer ]; then
+    local dir; dir="$(files_dir)"
+    tar -czf "$BACKUP_DIR/brightforth-files-$stamp.tar.gz" -C "$(dirname "$dir")" "$(basename "$dir")"
+  else
+    need kubectl
+    for s in auth social messenger; do
+      k exec "deployment/$s" -- tar -C /data -czf - files > "$BACKUP_DIR/brightforth-files-$s-$stamp.tar.gz"
+    done
+  fi
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name 'brightforth-*.gz' -mtime +"$KEEP_DAYS" -delete
+  echo "saved in $BACKUP_DIR"
+  if [ -n "$BACKUP_COPY_TO" ]; then
+    need rsync
+    rsync -a "$BACKUP_DIR/" "$BACKUP_COPY_TO/"
+    echo "copied to $BACKUP_COPY_TO"
+  fi
+}
+
 case "${1:-}" in
   cluster) cluster ;;
+  backup) backup ;;
   build) build ;;
   up) up ;;
   forward) forward ;;

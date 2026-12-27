@@ -55,8 +55,9 @@ No public IP or open router ports are needed. Your domain must be in Cloudflare.
 |---|---|
 | Requests over 100 MB are refused on Free and Pro | The app sends files over 50 MB in 8 MB pieces |
 | Calls cannot pass through the tunnel | Use LiveKit Cloud |
+| LiveKit Cloud cannot write to your disk | Set the `CALLS_RECORDINGS_S3_*` values in the messenger `.env` |
 | Power or internet cuts | The cluster restarts by itself. Use a UPS, and keep backups off the server |
-| A request must answer within about 2 minutes | Not handled: very long video edits can fail |
+| A request must answer within about 2 minutes | Video edits and compression run in the background |
 
 **After a restart**, MongoDB on the server must start after Docker when it listens on the cluster address:
 
@@ -67,12 +68,13 @@ sudo systemctl daemon-reload
 sudo systemctl enable docker mongod
 ```
 
-**Back up** every night, and copy the result to another machine:
+**Back up** with `bash k8s.sh backup`. It saves the database and the uploaded files, keeps 14 days and, when `BACKUP_COPY_TO` is set, copies them to another machine. Set that up with an SSH key so it can run unattended. To run it every night, add this with `crontab -e`:
 
-```bash
-mongodump --uri "mongodb://localhost:27017/?directConnection=true" --archive="$HOME/brightforth-$(date +%F).gz" --gzip
-tar -czf "$HOME/brightforth-files-$(date +%F).tar.gz" -C "$HOME/MyProjects/file-storage" BrightForth
 ```
+30 2 * * * PATH=/usr/local/bin:/usr/bin:/bin bash $HOME/MyProjects/brightforth/brightforth/deploy/kubernetes/k8s.sh backup >> $HOME/brightforth-backup.log 2>&1
+```
+
+A backup holds people's documents, so keep it somewhere private. Keep your `.env` files safe separately; they are not in it.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 
