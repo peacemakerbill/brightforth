@@ -1,6 +1,6 @@
-<img src="../../docs/assets/banner.svg" width="100%" alt="Brightforth">
+<img src="../../docs/assets/banner.svg" width="100%" alt="BrightSist">
 
-# <img src="../../docs/assets/icons/cloud.svg" width="28" height="28" alt="">&nbsp;Brightforth on Kubernetes
+# <img src="../../docs/assets/icons/cloud.svg" width="28" height="28" alt="">&nbsp;BrightSist on Kubernetes
 
 ![Kubernetes 1.28 or newer](https://img.shields.io/badge/Kubernetes-1.28%2B-2563EB?labelColor=101014) ![Kustomize built in](https://img.shields.io/badge/Kustomize-built%20in-4B4B57?labelColor=101014) ![Secrets from .env](https://img.shields.io/badge/Secrets-from%20.env-1F7A4D?labelColor=101014) ![Services 7](https://img.shields.io/badge/Services-7-4B4B57?labelColor=101014)
 
@@ -40,7 +40,7 @@ grep -A3 '^net:' /etc/mongod.conf
 Add that address to `bindIp`, so it reads for example `bindIp: 127.0.0.1,172.23.0.1`, restart with `sudo systemctl restart mongod`, and write it in each `.env`:
 
 ```
-MONGODB_URI=mongodb://172.23.0.1:27017/brightforth_auth?replicaSet=rs0&directConnection=true
+MONGODB_URI=mongodb://172.23.0.1:27017/brightsist_auth?replicaSet=rs0&directConnection=true
 ```
 
 So that a reboot does not break it, make MongoDB start after Docker:
@@ -55,7 +55,7 @@ sudo systemctl enable docker mongod
 #### 3. Start
 
 ```bash
-cd ~/MyProjects/brightforth/brightforth
+cd ~/MyProjects/brightsist/brightsist
 ./dev.sh stop                              # the same ports are used
 bash deploy/kubernetes/k8s.sh cluster      # once
 bash deploy/kubernetes/k8s.sh build        # several minutes the first time
@@ -91,7 +91,7 @@ Calls: in `local` mode they work in the browser on the computer that runs the cl
 ## <img src="../../docs/assets/icons/target.svg" width="22" height="22" alt="">&nbsp;Check that it works
 
 ```bash
-kubectl -n brightforth get pods                       # every line 1/1 Running
+kubectl -n brightsist get pods                       # every line 1/1 Running
 for p in 9101 9102 9103 9104 9105 9106 9107; do printf '%s ' $p; curl -s -m 5 http://localhost:$p/health; echo; done
 curl -sI http://localhost:2000 | head -1
 ```
@@ -106,17 +106,17 @@ The second and third commands need `forward` running. Then, in the app: sign in,
 
 ```bash
 # 1. Which pod is unhealthy?
-kubectl -n brightforth get pods
+kubectl -n brightsist get pods
 # 2. Why did Kubernetes reject or restart it? Read "Events" at the bottom.
-kubectl -n brightforth describe pod -l app=auth | tail -25
+kubectl -n brightsist describe pod -l app=auth | tail -25
 # 3. What did the service say? Read from the first "ERROR" or the last "Caused by".
-kubectl -n brightforth logs deploy/auth --tail=80
-kubectl -n brightforth logs -l app=auth --previous --tail=80
+kubectl -n brightsist logs deploy/auth --tail=80
+kubectl -n brightsist logs -l app=auth --previous --tail=80
 # 4. Everything that happened lately
-kubectl -n brightforth get events --sort-by=.lastTimestamp | tail -20
+kubectl -n brightsist get events --sort-by=.lastTimestamp | tail -20
 # 5. Fix, then restart and watch
-kubectl -n brightforth rollout restart deployment auth
-kubectl -n brightforth rollout status deployment auth --timeout=300s
+kubectl -n brightsist rollout restart deployment auth
+kubectl -n brightsist rollout status deployment auth --timeout=300s
 ```
 
 | Pod status | Meaning | Go to |
@@ -131,10 +131,10 @@ kubectl -n brightforth rollout status deployment auth --timeout=300s
 Is the database reachable from inside the cluster?
 
 ```bash
-kubectl -n brightforth run nettest --rm -i --restart=Never --image=busybox:1.36 -- sh -c 'nc -w 3 172.23.0.1 27017 </dev/null && echo open || echo closed'
+kubectl -n brightsist run nettest --rm -i --restart=Never --image=busybox:1.36 -- sh -c 'nc -w 3 172.23.0.1 27017 </dev/null && echo open || echo closed'
 ```
 
-Which settings did the script add for one service? `kubectl -n brightforth get configmap auth-urls -o yaml`. Do not print or share secrets (`get secret -o yaml` shows your whole `.env`), and read a log before you share it.
+Which settings did the script add for one service? `kubectl -n brightsist get configmap auth-urls -o yaml`. Do not print or share secrets (`get secret -o yaml` shows your whole `.env`), and read a log before you share it.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 
@@ -146,7 +146,7 @@ Which settings did the script add for one service? `kubectl -n brightforth get c
 4. In `settings.local.conf` set `MODE=server`, `MONGO=env`, `FILES=cluster`, `DOMAIN`, `ISSUER`, `IMAGE_PREFIX` and a new `TAG` for each release.
 5. Put production values in each `.env` (see [Settings every service needs](../README.md#settings-every-service-needs)): live payment keys, mail, and `MPESA_CERT_PATH=certs/ProductionCertificate.cer`. M-Pesa callbacks built from `${PUBLIC_URL}` become `https://wallet.your-domain`.
 6. Run `docker login`, then `bash k8s.sh build` and `bash k8s.sh up`.
-7. Check: `kubectl -n brightforth get ingress,certificate` and `curl https://auth.your-domain/health`.
+7. Check: `kubectl -n brightsist get ingress,certificate` and `curl https://auth.your-domain/health`.
 
 In server mode the script turns the consoles off, limits origins to `https://app.your-domain` and closes `/internal` paths from outside. A private registry also needs an [image pull secret](https://kubernetes.io/docs/tasks/configure-pod-container/pull-image-private-registry/), which the script does not create.
 
@@ -161,7 +161,7 @@ No public address or open router ports are needed. Your domain must be in Cloudf
 3. In `deploy/kubernetes` copy `tunnel.env.example` to `tunnel.env` and paste the token. In `settings.local.conf` set `MODE=tunnel` and `DOMAIN=your-domain`.
 4. Use production values in each `.env`. For calls, set the LiveKit Cloud values in the messenger `.env`.
 5. Run `bash k8s.sh cluster`, `bash k8s.sh build`, `bash k8s.sh up`.
-6. Check: `kubectl -n brightforth logs deploy/cloudflared --tail=20` shows registered connections.
+6. Check: `kubectl -n brightsist logs deploy/cloudflared --tail=20` shows registered connections.
 7. So a power cut does not stop it, make MongoDB [start after Docker](#2-make-the-database-reachable-from-the-cluster), use a UPS and keep backups off the server.
 
 | Limit | How it is handled |
@@ -191,10 +191,10 @@ To go back on a real cluster, set `TAG` to the earlier release and run `up`. Wit
 `bash k8s.sh backup` saves the database and the uploaded files, keeps 14 days and, when `BACKUP_COPY_TO` is set, copies them to another machine. Set that up with an SSH key. To run it nightly, add with `crontab -e`:
 
 ```
-30 2 * * * PATH=/usr/local/bin:/usr/bin:/bin bash $HOME/MyProjects/brightforth/brightforth/deploy/kubernetes/k8s.sh backup >> $HOME/brightforth-backup.log 2>&1
+30 2 * * * PATH=/usr/local/bin:/usr/bin:/bin bash $HOME/MyProjects/brightsist/brightsist/deploy/kubernetes/k8s.sh backup >> $HOME/brightsist-backup.log 2>&1
 ```
 
-To restore the database: `mongorestore --archive=brightforth-db-DATE.gz --gzip --uri="mongodb://localhost:27017/?directConnection=true"`. To restore files, unpack the `.tar.gz` back into the files folder. A backup holds people's documents, so keep it private. Your `.env` files are not in it.
+To restore the database: `mongorestore --archive=brightsist-db-DATE.gz --gzip --uri="mongodb://localhost:27017/?directConnection=true"`. To restore files, unpack the `.tar.gz` back into the files folder. A backup holds people's documents, so keep it private. Your `.env` files are not in it.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 

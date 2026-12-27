@@ -1,10 +1,10 @@
-<img src="../../docs/assets/banner.svg" width="100%" alt="Brightforth">
+<img src="../../docs/assets/banner.svg" width="100%" alt="BrightSist">
 
 # <img src="../../docs/assets/icons/monitor.svg" width="28" height="28" alt="">&nbsp;Render
 
 ![Blueprint render.yaml](https://img.shields.io/badge/Blueprint-render.yaml-2563EB?labelColor=101014) ![Not yet tried](https://img.shields.io/badge/Status-not%20yet%20tried-4B4B57?labelColor=101014)
 
-<img src="../targets.svg" width="100%" alt="The places Brightforth can run">
+<img src="../targets.svg" width="100%" alt="The places BrightSist can run">
 
 Each repository has `deploy/render.yaml`. Deploy in this order: auth, social, messenger, wallet, funding, ai, c2b-hakikisha, then the web app.
 
@@ -17,7 +17,7 @@ Each repository has `deploy/render.yaml`. Deploy in this order: auth, social, me
 3. Add `PORT` with the service's port. Render otherwise picks its own.
 4. Deploy, and watch the logs until `/health` passes.
 
-**Service addresses:** use the internal address shown under Connect for each service, with its port, for example `AUTH_SERVICE_URL=http://brightforth-auth-service-xxxx:9101`. [Free web services cannot receive private network requests](https://render.com/docs/private-network), so use paid instances.
+**Service addresses:** use the internal address shown under Connect for each service, with its port, for example `AUTH_SERVICE_URL=http://brightsist-auth-service-xxxx:9101`. [Free web services cannot receive private network requests](https://render.com/docs/private-network), so use paid instances.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 

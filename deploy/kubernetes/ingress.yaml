@@ -12,7 +12,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
-  name: brightforth
+  name: brightsist
   annotations:
     cert-manager.io/cluster-issuer: __ISSUER__
     nginx.ingress.kubernetes.io/proxy-body-size: 500m
@@ -21,7 +21,7 @@ metadata:
 spec:
   ingressClassName: nginx
   tls:
-    - secretName: brightforth-tls
+    - secretName: brightsist-tls
       hosts: [app.__DOMAIN__, auth.__DOMAIN__, social.__DOMAIN__, messenger.__DOMAIN__, funding.__DOMAIN__, wallet.__DOMAIN__, ai.__DOMAIN__, hakikisha.__DOMAIN__, calls.__DOMAIN__]
   rules:
     - host: app.__DOMAIN__

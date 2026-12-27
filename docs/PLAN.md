@@ -1,4 +1,4 @@
-# Brightforth
+# BrightSist
 
 **Your future doesn't have to look like your past.**
 
@@ -436,7 +436,7 @@ To the user it feels like a wallet. Legally, the actual funds should sit with a 
 - No need to share your phone number
 - Verified badge inside every chat, so you know who you are talking to
 - Campaign-aware chats: milestones, documents and funding progress pinned in the thread
-- Scam warnings in real time ("This message asks for payment outside Brightforth")
+- Scam warnings in real time ("This message asks for payment outside BrightSist")
 - Threads, scheduled messages, message editing, polls, tasks
 - Live translation between sponsor and innovator
 - Same account on phone, web and desktop
@@ -608,7 +608,7 @@ Each feature follows `data`, `domain`, `presentation` layers.
 ## 18. Repository structure
 
 ```text
-brightforth/
+brightsist/
   backend/
     api-gateway/
     auth-service/
@@ -734,13 +734,13 @@ Do not take real money from the public before the legal work in section 20 and a
 ## Running it locally
 
 ```bash
-cd /home/graham218/MyProjects/brightforth/brightforth
+cd /home/graham218/MyProjects/brightsist/brightsist
 ./dev.sh start
 ./dev.sh status
-cd ../brightforth-flutter-frontend && flutter run -d chrome
+cd ../brightsist-flutter-frontend && flutter run -d chrome
 ```
 
-The admin login is in `brightforth-auth-service/.env` (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
+The admin login is in `brightsist-auth-service/.env` (`ADMIN_EMAIL` and `ADMIN_PASSWORD`).
 
 ## Local ports
 

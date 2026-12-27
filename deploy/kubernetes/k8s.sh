@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Brightforth on Kubernetes.   bash k8s.sh cluster | build | up | forward | status | logs <service> | render | backup | down
+# BrightSist on Kubernetes.   bash k8s.sh cluster | build | up | forward | status | logs <service> | render | backup | down
 # build, up and render also take one service name, for example: bash k8s.sh up auth
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
-NS=brightforth
+NS=brightsist
 SERVICES=(auth social messenger funding wallet ai c2b-hakikisha)
-MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightforth TAG=local MONGO=cluster LIVEKIT=yes FILES=cluster FILES_DIR=
+MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightsist TAG=local MONGO=cluster LIVEKIT=yes FILES=cluster FILES_DIR=
 TIME_ZONE=
-BACKUP_DIR="$HOME/brightforth-backups" KEEP_DAYS=14 BACKUP_COPY_TO= BACKUP_MONGO_URI=
+BACKUP_DIR="$HOME/brightsist-backups" KEEP_DAYS=14 BACKUP_COPY_TO= BACKUP_MONGO_URI=
 # shellcheck source=/dev/null
 source "$HERE/settings.conf"
 # shellcheck source=/dev/null
@@ -25,7 +25,7 @@ fi
 die() { echo "  x $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed"; }
 k() { kubectl -n "$NS" "$@"; }
-repo() { echo "$ROOT/brightforth-$1-service"; }
+repo() { echo "$ROOT/brightsist-$1-service"; }
 # What gets restarted and copied: the chosen service, or every service and the web app.
 targets() { if [ -n "$ONLY" ]; then echo "$ONLY"; else echo "${SERVICES[*]} web"; fi; }
 # The last value of a name in a .env file. The value is used, never printed.
@@ -34,7 +34,7 @@ env_value() { sed -n "s/^[[:space:]]*$2=//p" "$1" | tail -n 1 | sed "s/[[:space:
 files_dir() {
   local dir="$FILES_DIR"
   if [ -z "$dir" ] && [ -f "$(repo social)/.env" ]; then dir="$(env_value "$(repo social)/.env" STORAGE_ROOT)"; fi
-  dir="${dir:-$HOME/MyProjects/file-storage/BrightForth}"; dir="${dir/#\~/$HOME}"
+  dir="${dir:-$HOME/MyProjects/file-storage/BrightSist}"; dir="${dir/#\~/$HOME}"
   [[ "$dir" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "The files folder must be a full path without spaces: $dir"
   echo "${dir%/}"
 }
@@ -61,11 +61,11 @@ time_zone() {
 # A local cluster that can see the files folder. The folder has to be named when the cluster is made.
 cluster() {
   need kind; need docker; check_mode
-  ! kind get clusters 2>/dev/null | grep -qx brightforth || die "The cluster exists already. Remove it first: kind delete cluster --name brightforth"
-  if [ "$FILES" != computer ]; then kind create cluster --name brightforth; restart_at_boot; return; fi
+  ! kind get clusters 2>/dev/null | grep -qx brightsist || die "The cluster exists already. Remove it first: kind delete cluster --name brightsist"
+  if [ "$FILES" != computer ]; then kind create cluster --name brightsist; restart_at_boot; return; fi
   local dir; dir="$(files_dir)"
   mkdir -p "$dir"
-  kind create cluster --name brightforth --config - <<YAML
+  kind create cluster --name brightsist --config - <<YAML
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4
 nodes:
@@ -77,7 +77,7 @@ YAML
   restart_at_boot
 }
 # So the platform comes back by itself after a power cut or restart.
-restart_at_boot() { docker update --restart unless-stopped brightforth-control-plane >/dev/null; }
+restart_at_boot() { docker update --restart unless-stopped brightsist-control-plane >/dev/null; }
 
 # With FILES=computer the services use your folder, at the same path, and run as you so the files stay yours.
 use_my_files() {
@@ -92,7 +92,7 @@ render() {
   local pull=IfNotPresent from="$HERE/base"
   [ -z "$ONLY" ] || from="$(repo "$ONLY")/deploy/kubernetes"
   [ "$MODE" != server ] || pull=Always
-  kubectl kustomize "$from" | sed -e "s#image: brightforth/brightforth-\([a-z0-9-]*\):local#image: $IMAGE_PREFIX/brightforth-\1:$TAG#" -e "s#imagePullPolicy: IfNotPresent#imagePullPolicy: $pull#" | use_my_files
+  kubectl kustomize "$from" | sed -e "s#image: brightsist/brightsist-\([a-z0-9-]*\):local#image: $IMAGE_PREFIX/brightsist-\1:$TAG#" -e "s#imagePullPolicy: IfNotPresent#imagePullPolicy: $pull#" | use_my_files
 }
 
 build() {
@@ -101,7 +101,7 @@ build() {
   local s
   for s in "${SERVICES[@]}"; do
     echo "building $s"
-    docker build -q -t "$IMAGE_PREFIX/brightforth-$s:$TAG" "$(repo "$s")" >/dev/null || die "$s did not build"
+    docker build -q -t "$IMAGE_PREFIX/brightsist-$s:$TAG" "$(repo "$s")" >/dev/null || die "$s did not build"
   done
   [ -z "$ONLY" ] || { load; return; }
   echo "building the web app"
@@ -112,8 +112,8 @@ build() {
       defines+=("--dart-define=${pair%%:*}=https://${pair##*:}.$DOMAIN")
     done
   fi
-  (cd "$ROOT/brightforth-flutter-frontend" && flutter build web --release "${defines[@]}") || die "The web app did not build"
-  docker build -q -t "$IMAGE_PREFIX/brightforth-web:$TAG" -f "$HERE/web/Dockerfile" "$ROOT/brightforth-flutter-frontend/build/web" >/dev/null
+  (cd "$ROOT/brightsist-flutter-frontend" && flutter build web --release "${defines[@]}") || die "The web app did not build"
+  docker build -q -t "$IMAGE_PREFIX/brightsist-web:$TAG" -f "$HERE/web/Dockerfile" "$ROOT/brightsist-flutter-frontend/build/web" >/dev/null
   load
 }
 
@@ -122,7 +122,7 @@ load() {
   need kubectl
   local context s; context="$(kubectl config current-context 2>/dev/null || true)"
   for s in $(targets); do
-    local image="$IMAGE_PREFIX/brightforth-$s:$TAG"
+    local image="$IMAGE_PREFIX/brightsist-$s:$TAG"
     if [ "$MODE" = server ]; then echo "pushing $image"; docker push -q "$image" >/dev/null || die "Could not push $image. Sign in with docker login"
     else case "$context" in
       kind-*) kind load docker-image "$image" --name "${context#kind-}" ;;
@@ -174,7 +174,7 @@ urls() {
       [ "$MODE" != local ] || opts+=(--from-literal=LIVEKIT_URL=ws://localhost:9100)
     fi
     if [ "$MONGO" = cluster ]; then
-      case $s in wallet) db=brightforth_wallet_usd ;; c2b-hakikisha) db=brightforth_hakikisha ;; *) db=brightforth_$s ;; esac
+      case $s in wallet) db=brightsist_wallet_usd ;; c2b-hakikisha) db=brightsist_hakikisha ;; *) db=brightsist_$s ;; esac
       opts+=("--from-literal=MONGODB_URI=mongodb://mongo:27017/$db?replicaSet=rs0")
     fi
     if [ $s = auth ] && k get secret auth-firebase >/dev/null 2>&1; then opts+=(--from-literal=FIREBASE_CREDENTIALS_FILE=/app/secrets/firebase.json); fi
@@ -213,7 +213,7 @@ up() {
   need kubectl; need git; check_mode
   if [ "$FILES" = computer ] && [[ "$(kubectl config current-context 2>/dev/null)" == kind-* ]]; then
     local node; node="$(kubectl config current-context)"; node="${node#kind-}-control-plane"
-    docker exec "$node" test -d "$(files_dir)" || die "This cluster cannot see $(files_dir). Make it again: kind delete cluster --name brightforth, then bash k8s.sh cluster"
+    docker exec "$node" test -d "$(files_dir)" || die "This cluster cannot see $(files_dir). Make it again: kind delete cluster --name brightsist, then bash k8s.sh cluster"
   fi
   kubectl apply -f "$HERE/namespace.yaml"
   secrets
@@ -260,24 +260,24 @@ backup() {
   mkdir -p "$BACKUP_DIR"
   if [ "$MONGO" = cluster ]; then
     need kubectl
-    k exec statefulset/mongo -- mongodump --quiet --archive --gzip > "$BACKUP_DIR/brightforth-db-$stamp.gz"
+    k exec statefulset/mongo -- mongodump --quiet --archive --gzip > "$BACKUP_DIR/brightsist-db-$stamp.gz"
   else
     need mongodump
     uri="${BACKUP_MONGO_URI:-$(env_value "$(repo auth)/.env" MONGODB_URI | sed -E 's#(//[^/]+)/[^?]*#\1/#')}"
     [ -n "$uri" ] || uri="mongodb://localhost:27017/?directConnection=true"
     # Passed through a config so that a password does not show in the process list.
-    mongodump --quiet --config=<(printf 'uri: "%s"\n' "$uri") --archive="$BACKUP_DIR/brightforth-db-$stamp.gz" --gzip
+    mongodump --quiet --config=<(printf 'uri: "%s"\n' "$uri") --archive="$BACKUP_DIR/brightsist-db-$stamp.gz" --gzip
   fi
   if [ "$FILES" = computer ]; then
     local dir; dir="$(files_dir)"
-    tar -czf "$BACKUP_DIR/brightforth-files-$stamp.tar.gz" -C "$(dirname "$dir")" "$(basename "$dir")"
+    tar -czf "$BACKUP_DIR/brightsist-files-$stamp.tar.gz" -C "$(dirname "$dir")" "$(basename "$dir")"
   else
     need kubectl
     for s in auth social messenger; do
-      k exec "deployment/$s" -- tar -C /data -czf - files > "$BACKUP_DIR/brightforth-files-$s-$stamp.tar.gz"
+      k exec "deployment/$s" -- tar -C /data -czf - files > "$BACKUP_DIR/brightsist-files-$s-$stamp.tar.gz"
     done
   fi
-  find "$BACKUP_DIR" -maxdepth 1 -type f -name 'brightforth-*.gz' -mtime +"$KEEP_DAYS" -delete
+  find "$BACKUP_DIR" -maxdepth 1 -type f -name 'brightsist-*.gz' -mtime +"$KEEP_DAYS" -delete
   echo "saved in $BACKUP_DIR"
   if [ -n "$BACKUP_COPY_TO" ]; then
     need rsync

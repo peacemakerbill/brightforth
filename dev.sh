@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Start or stop all of Brightforth locally.   ./dev.sh start | stop | status | rebuild | consoles [start|stop|status]
+# Start or stop all of BrightSist locally.   ./dev.sh start | stop | status | rebuild | consoles [start|stop|status]
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(dirname "$HERE")"
@@ -12,7 +12,7 @@ port_of() {
     wallet) echo 9105 ;; ai) echo 9106 ;; c2b-hakikisha) echo 9107 ;;
   esac
 }
-present() { [ -d "$ROOT/brightforth-$1-service" ]; }
+present() { [ -d "$ROOT/brightsist-$1-service" ]; }
 # Each service keeps a browser console in its console/ folder. This serves every one of them with python's own web server on the
 # service port plus 100 (auth 9201, social 9202, messenger 9203, funding 9204, wallet 9205, ai 9206, c2b-hakikisha 9207).
 CONSOLE_OFFSET="${CONSOLE_OFFSET:-100}"
@@ -24,7 +24,7 @@ consoles() {
       command -v python3 >/dev/null 2>&1 || { echo "python3 is needed to serve the consoles"; return 0; }
       for s in "${SERVICES[@]}"; do
         present "$s" || continue
-        dir="$ROOT/brightforth-$s-service/console"
+        dir="$ROOT/brightsist-$s-service/console"
         [ -d "$dir" ] || continue
         pidf="$LOGS/console-$s.pid"
         if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then echo "console $s already running"; continue; fi
@@ -41,7 +41,7 @@ consoles() {
     status)
       for s in "${SERVICES[@]}"; do
         present "$s" || continue
-        [ -d "$ROOT/brightforth-$s-service/console" ] || continue
+        [ -d "$ROOT/brightsist-$s-service/console" ] || continue
         port="$(console_port "$s")"
         if curl -fsS -m 2 "http://localhost:$port/" >/dev/null 2>&1; then echo "UP    console $s  :$port"; else echo "DOWN  console $s  :$port"; fi
       done ;;
@@ -60,16 +60,16 @@ case "${1:-start}" in
       present "$s" || { echo "$s is not cloned here, skipping"; continue; }
       pidf="$LOGS/$s.pid"
       if [ -f "$pidf" ] && kill -0 "$(cat "$pidf")" 2>/dev/null; then echo "$s already running"; continue; fi
-      dir="$ROOT/brightforth-$s-service"
-      jar="$dir/target/brightforth-$s-service-1.0.0.jar"
+      dir="$ROOT/brightsist-$s-service"
+      jar="$dir/target/brightsist-$s-service-1.0.0.jar"
       # A jar is only as new as the code it was built from, so a service is built again when its code or pom is newer.
       if [ ! -f "$jar" ] || [ -n "$(find "$dir/src" "$dir/pom.xml" -newer "$jar" -print -quit 2>/dev/null)" ]; then
         echo "building $s (its code is newer than its jar)"
         (cd "$dir" && ./mvnw -q -DskipTests package) || { echo "$s did not build. Scroll up for the reason."; exit 1; }
       fi
-      (cd "$ROOT/brightforth-$s-service" && exec nohup java -jar "$jar" > "$LOGS/$s.log" 2>&1) &
+      (cd "$ROOT/brightsist-$s-service" && exec nohup java -jar "$jar" > "$LOGS/$s.log" 2>&1) &
       echo $! > "$pidf"
-      echo "started $s   (log: brightforth/logs/$s.log)"
+      echo "started $s   (log: brightsist/logs/$s.log)"
     done
     consoles start
     echo "Ports: auth 9101, social 9102, messenger 9103, funding 9104, wallet 9105, ai 9106, c2b-hakikisha 9107"
@@ -95,7 +95,7 @@ case "${1:-start}" in
     for s in "${SERVICES[@]}"; do
       present "$s" || continue
       echo "building $s"
-      (cd "$ROOT/brightforth-$s-service" && ./mvnw -q -DskipTests package) || { echo "$s did not build. Scroll up for the reason."; exit 1; }
+      (cd "$ROOT/brightsist-$s-service" && ./mvnw -q -DskipTests package) || { echo "$s did not build. Scroll up for the reason."; exit 1; }
     done ;;
   consoles) consoles "${2:-start}" ;;
   *) echo "usage: ./dev.sh start|stop|status|rebuild|consoles [start|stop|status]"; exit 1 ;;

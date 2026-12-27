@@ -1,10 +1,10 @@
-<img src="../docs/assets/banner.svg" width="100%" alt="Brightforth">
+<img src="../docs/assets/banner.svg" width="100%" alt="BrightSist">
 
-# <img src="../docs/assets/icons/rocket.svg" width="28" height="28" alt="">&nbsp;Deploying Brightforth
+# <img src="../docs/assets/icons/rocket.svg" width="28" height="28" alt="">&nbsp;Deploying BrightSist
 
 ![Kubernetes guide](https://img.shields.io/badge/Kubernetes-guide-2563EB?labelColor=101014) ![Docker guide](https://img.shields.io/badge/Docker-guide-2563EB?labelColor=101014) ![Errors and fixes](https://img.shields.io/badge/Errors-and%20fixes-B3261E?labelColor=101014)
 
-<img src="targets.svg" width="100%" alt="The places Brightforth can run">
+<img src="targets.svg" width="100%" alt="The places BrightSist can run">
 
 Start here: pick where it will run, read "What every setup needs", then follow that guide. If something breaks, open [Errors and fixes](troubleshooting/README.md) and search for the words on your screen.
 
@@ -82,10 +82,10 @@ shred -u jwt.der
 The services use transactions, so MongoDB must run as a replica set, even with one member. [MongoDB Atlas](https://www.mongodb.com/atlas) is already one: copy its connection string, add the database name, and allow your server's address under Network Access.
 
 ```
-MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster.example.mongodb.net/brightforth_auth?retryWrites=true&w=majority
+MONGODB_URI=mongodb+srv://USER:PASSWORD@cluster.example.mongodb.net/brightsist_auth?retryWrites=true&w=majority
 ```
 
-Database names: `brightforth_auth`, `brightforth_social`, `brightforth_messenger`, `brightforth_funding`, `brightforth_wallet_usd`, `brightforth_ai`, `brightforth_hakikisha`.
+Database names: `brightsist_auth`, `brightsist_social`, `brightsist_messenger`, `brightsist_funding`, `brightsist_wallet_usd`, `brightsist_ai`, `brightsist_hakikisha`.
 
 On your own server, add this to `/etc/mongod.conf`, restart, then run `mongosh --eval "rs.initiate()"` once:
 
@@ -110,10 +110,10 @@ Back up the database, the three file volumes and the `.kyc-keyring` file togethe
 
 ## <img src="../docs/assets/icons/monitor.svg" width="22" height="22" alt="">&nbsp;The web app
 
-The addresses are built into the web app, so build it again when they change. Put yours in `brightforth-flutter-frontend/config/env/production.json`, then:
+The addresses are built into the web app, so build it again when they change. Put yours in `brightsist-flutter-frontend/config/env/production.json`, then:
 
 ```bash
-cd brightforth-flutter-frontend
+cd brightsist-flutter-frontend
 flutter build web --release --dart-define-from-file=config/env/production.json
 ```
 

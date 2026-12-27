@@ -16,7 +16,7 @@ spec:
       securityContext: {runAsNonRoot: true, runAsUser: 101}
       containers:
         - name: web
-          image: brightforth/brightforth-web:local
+          image: brightsist/brightsist-web:local
           imagePullPolicy: IfNotPresent
           ports:
             - {containerPort: 8080}

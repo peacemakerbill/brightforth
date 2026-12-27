@@ -1,10 +1,10 @@
-<img src="../../docs/assets/banner.svg" width="100%" alt="Brightforth">
+<img src="../../docs/assets/banner.svg" width="100%" alt="BrightSist">
 
 # <img src="../../docs/assets/icons/rocket.svg" width="28" height="28" alt="">&nbsp;Fly.io
 
 ![Config fly.toml](https://img.shields.io/badge/Config-fly.toml-2563EB?labelColor=101014) ![Not yet tried](https://img.shields.io/badge/Status-not%20yet%20tried-4B4B57?labelColor=101014)
 
-<img src="../targets.svg" width="100%" alt="The places Brightforth can run">
+<img src="../targets.svg" width="100%" alt="The places BrightSist can run">
 
 Each repository has `deploy/fly.toml`. Deploy in this order: auth, social, messenger, wallet, funding, ai, c2b-hakikisha, then the web app.
 
@@ -13,8 +13,8 @@ Each repository has `deploy/fly.toml`. Deploy in this order: auth, social, messe
 ## <img src="../../docs/assets/icons/rocket.svg" width="22" height="22" alt="">&nbsp;For each service
 
 ```bash
-cd brightforth-auth-service
-fly apps create brightforth-auth-service          # pick your own name if taken
+cd brightsist-auth-service
+fly apps create brightsist-auth-service          # pick your own name if taken
 fly secrets import < production.env               # your filled-in file, kept out of Git
 fly deploy -c deploy/fly.toml
 fly status && fly logs

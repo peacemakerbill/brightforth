@@ -1,10 +1,10 @@
-<img src="../../docs/assets/banner.svg" width="100%" alt="Brightforth">
+<img src="../../docs/assets/banner.svg" width="100%" alt="BrightSist">
 
 # <img src="../../docs/assets/icons/route.svg" width="28" height="28" alt="">&nbsp;Railway
 
 ![Config railway.json](https://img.shields.io/badge/Config-railway.json-2563EB?labelColor=101014) ![Not yet tried](https://img.shields.io/badge/Status-not%20yet%20tried-4B4B57?labelColor=101014)
 
-<img src="../targets.svg" width="100%" alt="The places Brightforth can run">
+<img src="../targets.svg" width="100%" alt="The places BrightSist can run">
 
 One Railway project, one service per repository. Deploy in this order: auth, social, messenger, wallet, funding, ai, c2b-hakikisha, then the web app.
 

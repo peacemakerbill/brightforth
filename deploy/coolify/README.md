@@ -1,10 +1,10 @@
-<img src="../../docs/assets/banner.svg" width="100%" alt="Brightforth">
+<img src="../../docs/assets/banner.svg" width="100%" alt="BrightSist">
 
 # <img src="../../docs/assets/icons/cloud.svg" width="28" height="28" alt="">&nbsp;Coolify
 
 ![Build strategy Dockerfile](https://img.shields.io/badge/Build-Dockerfile-2563EB?labelColor=101014) ![Not yet tried](https://img.shields.io/badge/Status-not%20yet%20tried-4B4B57?labelColor=101014)
 
-<img src="../targets.svg" width="100%" alt="The places Brightforth can run">
+<img src="../targets.svg" width="100%" alt="The places BrightSist can run">
 
 Each service is its own repository, so each becomes its own Coolify application. See Coolify's [Dockerfile guide](https://coolify.io/docs/applications/builds/dockerfile). Deploy in this order: auth, social, messenger, wallet, funding, ai, c2b-hakikisha, then the web app.
 

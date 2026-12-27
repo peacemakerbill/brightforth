@@ -1,5 +1,5 @@
 # A single MongoDB with a replica set, which the services need for transactions. It has no password, so the
-# network rule below lets only Brightforth's own services reach it. For real money use a managed database:
+# network rule below lets only BrightSist's own services reach it. For real money use a managed database:
 # set MONGO=env in settings.conf and put its address in each service's .env.
 apiVersion: apps/v1
 kind: StatefulSet
@@ -60,7 +60,7 @@ spec:
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: mongo-from-brightforth-only
+  name: mongo-from-brightsist-only
 spec:
   podSelector:
     matchLabels: {app: mongo}
@@ -68,7 +68,7 @@ spec:
   ingress:
     - from:
         - podSelector:
-            matchLabels: {app.kubernetes.io/part-of: brightforth}
+            matchLabels: {app.kubernetes.io/part-of: brightsist}
         - podSelector:
             matchLabels: {app: mongo}
       ports:

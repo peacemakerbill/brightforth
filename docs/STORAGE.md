@@ -1,15 +1,15 @@
 # Where files are kept
 
-Every Brightforth service that keeps files uses the same settings, so changing the place takes one edit in each service's `.env` file, or a few clicks in the console.
+Every BrightSist service that keeps files uses the same settings, so changing the place takes one edit in each service's `.env` file, or a few clicks in the console.
 
 The services that keep files are auth (identity documents), social (pictures for posts, campaigns and profiles) and messenger (chat attachments, group photos, status media). The others hold no files. Campaign pictures are kept by social.
 
 ## On this machine
 
-By default every service writes under `~/MyProjects/file-storage/BrightForth`, each in its own folder:
+By default every service writes under `~/MyProjects/file-storage/BrightSist`, each in its own folder:
 
 ```
-BrightForth/
+BrightSist/
   auth/        identity documents
   social/      pictures
   messenger/   chat attachments, group photos, status media
@@ -24,7 +24,7 @@ Mount the share on the machine first, for example with an entry in `/etc/fstab` 
 ```
 STORAGE_MODE=NETWORK
 STORAGE_NETWORK_MOUNT_PATH=/mnt/nas
-STORAGE_NETWORK_DIRECTORY=BrightForth
+STORAGE_NETWORK_DIRECTORY=BrightSist
 ```
 
 With `STORAGE_NETWORK_REQUIRE_MOUNT=true`, which is the default, a service refuses to write when `/mnt/nas` is not really a network share. This stops a dropped share from quietly filling the local disk under the empty mount folder.

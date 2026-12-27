@@ -1,4 +1,4 @@
-<img src="../../docs/assets/banner.svg" width="100%" alt="Brightforth">
+<img src="../../docs/assets/banner.svg" width="100%" alt="BrightSist">
 
 # <img src="../../docs/assets/icons/bug.svg" width="28" height="28" alt="">&nbsp;Errors and fixes
 
@@ -10,7 +10,7 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 
 | Where to look | Command |
 |---|---|
-| Kubernetes | `kubectl -n brightforth logs deploy/NAME --tail=80` |
+| Kubernetes | `kubectl -n brightsist logs deploy/NAME --tail=80` |
 | Docker | `docker logs --tail=80 NAME` |
 | `./dev.sh` | `tail -80 logs/NAME.log` |
 | systemd | `journalctl -u NAME -n 80` |
@@ -157,12 +157,12 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 | `Set DOMAIN in settings.local.conf` | `server` and `tunnel` modes need your domain |
 | `FILES=computer does not work with MODE=server` | Set `FILES=cluster` |
 | `The files folder must be a full path without spaces` | Set `FILES_DIR` to such a path |
-| `This cluster cannot see ...` | `kind delete cluster --name brightforth`, then `bash k8s.sh cluster`. This removes a database that lives inside the cluster |
+| `This cluster cannot see ...` | `kind delete cluster --name brightsist`, then `bash k8s.sh cluster`. This removes a database that lives inside the cluster |
 | `The cluster exists already` | Nothing to do; continue with `build` |
 | `Could not push ...` | `docker login`, and check `IMAGE_PREFIX` |
 | `Put the Cloudflare tunnel token in ...` | Fill `tunnel.env` |
 | `Could not read the address of the cluster node` | Check `kubectl get nodes -o wide`; the node must be Ready |
-| `Clone the brightforth repository next to this one first` | A service's script needs the `brightforth` repository beside it |
+| `Clone the brightsist repository next to this one first` | A service's script needs the `brightsist` repository beside it |
 | `Unknown service: ...` | Use auth, social, messenger, funding, wallet, c2b-hakikisha or ai |
 | `... did not start` | Read that service's log, then find the message here |
 | `LiveKit did not start` | See [calls](#calls) |
@@ -185,7 +185,7 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 
 ### ImagePullBackOff or ErrImagePull
 
-**You see:** The cluster tries to download `brightforth/...:local`
+**You see:** The cluster tries to download `brightsist/...:local`
 
 **Why:** The image was not loaded into the cluster, or a real cluster cannot reach your registry.
 
@@ -197,7 +197,7 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 
 **Why:** The service itself stops.
 
-**Fix:** `kubectl -n brightforth logs -l app=NAME --previous --tail=80` and find the message here. If every service crashes at once, suspect the database. After a fix, `rollout restart` skips the growing wait.
+**Fix:** `kubectl -n brightsist logs -l app=NAME --previous --tail=80` and find the message here. If every service crashes at once, suspect the database. After a fix, `rollout restart` skips the growing wait.
 
 ### OOMKilled or exit code 137
 
@@ -213,7 +213,7 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 
 **Why:** A pod did not become healthy in 10 minutes.
 
-**Fix:** `kubectl -n brightforth get pods`, then the five debug steps.
+**Fix:** `kubectl -n brightsist get pods`, then the five debug steps.
 
 ### forward stops or a port is refused
 
@@ -225,11 +225,11 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 
 ### Certificate is not issued
 
-**You see:** Browser warns about the certificate; `kubectl -n brightforth get certificate` says False
+**You see:** Browser warns about the certificate; `kubectl -n brightsist get certificate` says False
 
 **Why:** DNS does not point at the ingress yet, or the issuer is wrong.
 
-**Fix:** `kubectl -n brightforth describe certificate brightforth-tls`. Check `ISSUER` and port 80.
+**Fix:** `kubectl -n brightsist describe certificate brightsist-tls`. Check `ISSUER` and port 80.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 
@@ -325,7 +325,7 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 
 **Why:** Another LiveKit holds the ports, or media cannot reach it (7881/tcp, 7882/udp, or TURN).
 
-**Fix:** `kubectl -n brightforth logs deploy/livekit --tail=40`. Stop other LiveKit containers (`docker ps`). Open the ports, or use LiveKit Cloud. In local mode calls work only in a browser on the cluster's computer.
+**Fix:** `kubectl -n brightsist logs deploy/livekit --tail=40`. Stop other LiveKit containers (`docker ps`). Open the ports, or use LiveKit Cloud. In local mode calls work only in a browser on the cluster's computer.
 
 ### No microphone or camera
 
@@ -345,7 +345,7 @@ Find the words from your screen with Ctrl+F. In a long Java error, the useful li
 
 **Why:** The tunnel is down, or the hostname points to the wrong place.
 
-**Fix:** `kubectl -n brightforth logs deploy/cloudflared --tail=30`. Each hostname must point to `http://gateway:8080`.
+**Fix:** `kubectl -n brightsist logs deploy/cloudflared --tail=30`. Each hostname must point to `http://gateway:8080`.
 
 ### 404 from the gateway
 

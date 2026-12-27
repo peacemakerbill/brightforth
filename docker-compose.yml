@@ -1,4 +1,4 @@
-name: brightforth
+name: brightsist
 services:
   mongo:
     image: mongo:7
