@@ -106,6 +106,8 @@ docker exec brightsist-mongo mongosh --quiet --eval 'rs.initiate()'
 
 If you already run `mongod` yourself, add `replication: { replSetName: rs0 }` to `/etc/mongod.conf`, restart it and run `mongosh --eval 'rs.initiate()'` once.
 
+`./dev.sh start` checks that MongoDB answers on every address the services use. If it does not, the script says so and restarts it (it may ask for your computer password), then waits until each service is ready and says in plain words why one did not start. `./dev.sh status` shows the same without changing anything.
+
 ### 4. Generate the keys
 
 ```bash
