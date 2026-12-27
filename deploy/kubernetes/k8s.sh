@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Brightforth on Kubernetes.   bash k8s.sh build | up | forward | status | logs <service> | render | down
+# build, up and render also take one service name, for example: bash k8s.sh up auth
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
@@ -9,10 +10,20 @@ MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightforth TAG=lo
 # shellcheck source=/dev/null
 source "$HERE/settings.conf"
 
+# Empty means the whole platform.
+ONLY=""
+case "${1:-}" in build|up|render) ONLY="${2:-}" ;; esac
+if [ -n "$ONLY" ]; then
+  [[ " ${SERVICES[*]} " == *" $ONLY "* ]] || { echo "  x Unknown service: $ONLY. Use one of: ${SERVICES[*]}" >&2; exit 1; }
+  SERVICES=("$ONLY")
+fi
+
 die() { echo "  x $*" >&2; exit 1; }
 need() { command -v "$1" >/dev/null 2>&1 || die "$1 is not installed"; }
 k() { kubectl -n "$NS" "$@"; }
 repo() { echo "$ROOT/brightforth-$1-service"; }
+# What gets restarted and copied: the chosen service, or every service and the web app.
+targets() { if [ -n "$ONLY" ]; then echo "$ONLY"; else echo "${SERVICES[*]} web"; fi; }
 # The last value of a name in a .env file. The value is used, never printed.
 env_value() { sed -n "s/^[[:space:]]*$2=//p" "$1" | tail -n 1 | sed "s/[[:space:]]*\r\?$//; s/^\"\(.*\)\"$/\1/; s/^'\(.*\)'$/\1/"; }
 check_mode() {
@@ -25,18 +36,21 @@ livekit_on() {
 }
 
 render() {
-  local pull=IfNotPresent
+  local pull=IfNotPresent from="$HERE/base"
+  [ -z "$ONLY" ] || from="$(repo "$ONLY")/deploy/kubernetes"
   [ "$MODE" != server ] || pull=Always
-  kubectl kustomize "$HERE/base" | sed -e "s#image: brightforth/brightforth-\([a-z0-9-]*\):local#image: $IMAGE_PREFIX/brightforth-\1:$TAG#" -e "s#imagePullPolicy: IfNotPresent#imagePullPolicy: $pull#"
+  kubectl kustomize "$from" | sed -e "s#image: brightforth/brightforth-\([a-z0-9-]*\):local#image: $IMAGE_PREFIX/brightforth-\1:$TAG#" -e "s#imagePullPolicy: IfNotPresent#imagePullPolicy: $pull#"
 }
 
 build() {
-  need docker; need flutter; check_mode
+  need docker; need kubectl; check_mode
+  [ -n "$ONLY" ] || need flutter
   local s
   for s in "${SERVICES[@]}"; do
     echo "building $s"
     docker build -q -t "$IMAGE_PREFIX/brightforth-$s:$TAG" "$(repo "$s")" >/dev/null || die "$s did not build"
   done
+  [ -z "$ONLY" ] || { load; return; }
   echo "building the web app"
   local defines=()
   if [ "$MODE" = server ]; then
@@ -54,7 +68,7 @@ build() {
 load() {
   need kubectl
   local context s; context="$(kubectl config current-context 2>/dev/null || true)"
-  for s in "${SERVICES[@]}" web; do
+  for s in $(targets); do
     local image="$IMAGE_PREFIX/brightforth-$s:$TAG"
     if [ "$MODE" = server ]; then echo "pushing $image"; docker push -q "$image" >/dev/null || die "Could not push $image. Sign in with docker login"
     else case "$context" in
@@ -75,12 +89,14 @@ secrets() {
     # Goes straight from the file to the cluster. Nothing is written to disk or shown.
     k create secret generic "$s-env" --from-file=.env="$dir/.env" --dry-run=client -o yaml | k apply -f - >/dev/null
   done
-  file="$(env_value "$(repo auth)/.env" FIREBASE_CREDENTIALS_FILE)"; file="${file/#\~/$HOME}"
+  file=""
+  [[ " ${SERVICES[*]} " != *" auth "* ]] || file="$(env_value "$(repo auth)/.env" FIREBASE_CREDENTIALS_FILE)"
+  file="${file/#\~/$HOME}"
   if [ -n "$file" ] && [ "${file#/}" = "$file" ]; then file="$(repo auth)/$file"; fi
   if [ -n "$file" ] && [ -f "$file" ]; then
     k create secret generic auth-firebase --from-file=firebase.json="$file" --dry-run=client -o yaml | k apply -f - >/dev/null
   fi
-  if livekit_on; then
+  if [[ " ${SERVICES[*]} " == *" messenger "* ]] && livekit_on; then
     local f; f="$(repo messenger)/.env"
     k create secret generic livekit-keys --from-env-file=<(printf 'LIVEKIT_KEYS=%s: %s\n' "$(env_value "$f" LIVEKIT_API_KEY)" "$(env_value "$f" LIVEKIT_API_SECRET)") \
       --dry-run=client -o yaml | k apply -f - >/dev/null
@@ -120,13 +136,13 @@ up() {
   urls
   [ "$MONGO" != cluster ] || { k apply -f "$HERE/mongo.yaml"; k rollout status statefulset/mongo --timeout=300s; }
   render | kubectl apply -f -
-  if livekit_on; then k apply -f "$HERE/livekit/livekit.yaml"; else echo "calls: LiveKit is not being run"; fi
+  if [[ " ${SERVICES[*]} " != *" messenger "* ]]; then :; elif livekit_on; then k apply -f "$HERE/livekit/livekit.yaml"; else echo "calls: LiveKit is not being run"; fi
   if [ "$MODE" = server ]; then sed "s/__DOMAIN__/$DOMAIN/g; s/__ISSUER__/$ISSUER/g" "$HERE/ingress.yaml" | k apply -f -; fi
   # Restarted so that a changed .env or a newly built image is picked up.
   local s
-  for s in "${SERVICES[@]}" web; do k rollout restart "deployment/$s" >/dev/null; done
-  for s in "${SERVICES[@]}" web; do k rollout status "deployment/$s" --timeout=600s || die "$s did not start. See: bash k8s.sh logs $s"; done
-  if [ "$MODE" = server ]; then echo "Open https://app.$DOMAIN"; else echo "Now run: bash k8s.sh forward"; fi
+  for s in $(targets); do k rollout restart "deployment/$s" >/dev/null; done
+  for s in $(targets); do k rollout status "deployment/$s" --timeout=600s || die "$s did not start. See: bash k8s.sh logs $s"; done
+  if [ -n "$ONLY" ]; then echo "$ONLY is running"; elif [ "$MODE" = server ]; then echo "Open https://app.$DOMAIN"; else echo "Now run: bash k8s.sh forward"; fi
 }
 
 # The same addresses as ./dev.sh, so the app and the consoles work unchanged. Stop ./dev.sh first.

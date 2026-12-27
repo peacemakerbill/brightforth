@@ -53,6 +53,8 @@ For real money, use a managed database: set `MONGO=env` and put its address in e
 | `bash k8s.sh render` | Prints the service manifests |
 | `bash k8s.sh down` | Stops everything and keeps the database, files and secrets |
 
+`build`, `up` and `render` also take a service name, such as `bash k8s.sh up auth`. Each service's manifests are in its own repository under `deploy/kubernetes`, with a script that does the same from there. This folder holds what they share: the database, the ingress, LiveKit, the web app and the settings.
+
 Changed a `.env`? Run `up` again. Changed code? Run `build`, then `up`.
 
 ## <img src="../../docs/assets/icons/shield.svg" width="22" height="22" alt="">&nbsp;Good to know
