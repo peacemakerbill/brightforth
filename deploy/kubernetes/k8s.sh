@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Brightforth on Kubernetes.   bash k8s.sh build | up | forward | status | logs <service> | render | down
+# Brightforth on Kubernetes.   bash k8s.sh cluster | build | up | forward | status | logs <service> | render | down
 # build, up and render also take one service name, for example: bash k8s.sh up auth
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 NS=brightforth
 SERVICES=(auth social messenger funding wallet ai c2b-hakikisha)
-MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightforth TAG=local MONGO=cluster LIVEKIT=yes
+MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightforth TAG=local MONGO=cluster LIVEKIT=yes FILES=cluster FILES_DIR=
 # shellcheck source=/dev/null
 source "$HERE/settings.conf"
 
@@ -26,7 +26,17 @@ repo() { echo "$ROOT/brightforth-$1-service"; }
 targets() { if [ -n "$ONLY" ]; then echo "$ONLY"; else echo "${SERVICES[*]} web"; fi; }
 # The last value of a name in a .env file. The value is used, never printed.
 env_value() { sed -n "s/^[[:space:]]*$2=//p" "$1" | tail -n 1 | sed "s/[[:space:]]*\r\?$//; s/^\"\(.*\)\"$/\1/; s/^'\(.*\)'$/\1/"; }
+# The folder on this computer that holds uploaded files.
+files_dir() {
+  local dir="$FILES_DIR"
+  if [ -z "$dir" ] && [ -f "$(repo social)/.env" ]; then dir="$(env_value "$(repo social)/.env" STORAGE_ROOT)"; fi
+  dir="${dir:-$HOME/MyProjects/file-storage/BrightForth}"; dir="${dir/#\~/$HOME}"
+  [[ "$dir" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "The files folder must be a full path without spaces: $dir"
+  echo "${dir%/}"
+}
 check_mode() {
+  case "$FILES" in cluster) ;; computer) [ "$MODE" = local ] || die "FILES=computer only works with MODE=local. Set FILES=cluster" ;;
+    *) die "FILES in settings.conf is computer or cluster" ;; esac
   case "$MODE" in local) ;; server) [ "$DOMAIN" != example.com ] || die "Set DOMAIN in settings.conf" ;;
     *) die "MODE in settings.conf is local or server" ;; esac
 }
@@ -35,11 +45,38 @@ livekit_on() {
   [ "$LIVEKIT" = yes ] && [ -f "$f" ] && [ -n "$(env_value "$f" LIVEKIT_API_KEY)" ] && [ -n "$(env_value "$f" LIVEKIT_API_SECRET)" ]
 }
 
+# A local cluster that can see the files folder. The folder has to be named when the cluster is made.
+cluster() {
+  need kind; need docker; check_mode
+  ! kind get clusters 2>/dev/null | grep -qx brightforth || die "The cluster exists already. Remove it first: kind delete cluster --name brightforth"
+  if [ "$FILES" != computer ]; then kind create cluster --name brightforth; return; fi
+  local dir; dir="$(files_dir)"
+  mkdir -p "$dir"
+  kind create cluster --name brightforth --config - <<YAML
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+nodes:
+  - role: control-plane
+    extraMounts:
+      - hostPath: $dir
+        containerPath: $dir
+YAML
+}
+
+# With FILES=computer the services use your folder, at the same path, and run as you so the files stay yours.
+use_my_files() {
+  if [ "$FILES" != computer ]; then cat; return; fi
+  local dir; dir="$(files_dir)"
+  sed -e "s#/data/files#$dir#g" \
+      -e "s#runAsUser: 65534\$#runAsUser: $(id -u)#" -e "s#runAsGroup: 65534\$#runAsGroup: $(id -g)#" -e "s#fsGroup: 65534\$#fsGroup: $(id -g)#" \
+      -e "/persistentVolumeClaim:\$/{N;s#persistentVolumeClaim:\n\( *\)claimName: [a-z]*-files#hostPath:\n\1path: $dir\n\1type: Directory#}"
+}
+
 render() {
   local pull=IfNotPresent from="$HERE/base"
   [ -z "$ONLY" ] || from="$(repo "$ONLY")/deploy/kubernetes"
   [ "$MODE" != server ] || pull=Always
-  kubectl kustomize "$from" | sed -e "s#image: brightforth/brightforth-\([a-z0-9-]*\):local#image: $IMAGE_PREFIX/brightforth-\1:$TAG#" -e "s#imagePullPolicy: IfNotPresent#imagePullPolicy: $pull#"
+  kubectl kustomize "$from" | sed -e "s#image: brightforth/brightforth-\([a-z0-9-]*\):local#image: $IMAGE_PREFIX/brightforth-\1:$TAG#" -e "s#imagePullPolicy: IfNotPresent#imagePullPolicy: $pull#" | use_my_files
 }
 
 build() {
@@ -131,6 +168,10 @@ urls() {
 
 up() {
   need kubectl; need git; check_mode
+  if [ "$FILES" = computer ] && [[ "$(kubectl config current-context 2>/dev/null)" == kind-* ]]; then
+    local node; node="$(kubectl config current-context)"; node="${node#kind-}-control-plane"
+    docker exec "$node" test -d "$(files_dir)" || die "This cluster cannot see $(files_dir). Make it again: kind delete cluster --name brightforth, then bash k8s.sh cluster"
+  fi
   kubectl apply -f "$HERE/namespace.yaml"
   secrets
   urls
@@ -162,6 +203,7 @@ forward() {
 }
 
 case "${1:-}" in
+  cluster) cluster ;;
   build) build ;;
   up) up ;;
   forward) forward ;;

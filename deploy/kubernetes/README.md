@@ -17,7 +17,7 @@ You need Docker, Flutter, `kubectl` and a local cluster: [kind](https://kind.sig
 ```bash
 cd ~/MyProjects/brightforth/brightforth
 ./dev.sh stop                              # the same ports are used
-kind create cluster --name brightforth     # skip if you already have a cluster
+bash deploy/kubernetes/k8s.sh cluster      # once; makes a kind cluster
 bash deploy/kubernetes/k8s.sh build
 bash deploy/kubernetes/k8s.sh up
 bash deploy/kubernetes/k8s.sh forward      # leave it running
@@ -25,7 +25,7 @@ bash deploy/kubernetes/k8s.sh forward      # leave it running
 
 The app is at `http://localhost:2000` and the consoles at `http://localhost:9101/console/` to `9106`, and `9110`.
 
-The cluster starts with an empty database. Voice and video calls do not work through `forward`, which cannot carry their media.
+With `MONGO=cluster` the database starts empty. With `FILES=computer` uploaded files stay in your own folder, shared with `./dev.sh`; this needs the cluster made by `k8s.sh cluster`. Voice and video calls do not work through `forward`, which cannot carry their media.
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 
@@ -45,6 +45,7 @@ For real money, use a managed database: set `MONGO=env` and put its address in e
 
 | Command | What it does |
 |---|---|
+| `bash k8s.sh cluster` | Makes a local kind cluster that can see your files |
 | `bash k8s.sh build` | Builds every image and loads or pushes it |
 | `bash k8s.sh up` | Sets secrets, applies everything, restarts and waits |
 | `bash k8s.sh forward` | Opens the app and consoles on your computer |
@@ -60,7 +61,7 @@ Changed a `.env`? Run `up` again. Changed code? Run `build`, then `up`.
 ## <img src="../../docs/assets/icons/shield.svg" width="22" height="22" alt="">&nbsp;Good to know
 
 - Each service runs as one copy, because uploads, live connections and scheduled jobs live inside it. Do not raise `replicas`.
-- Uploaded files are kept on a volume per service. Files already on your computer are not copied in.
+- With `FILES=cluster`, uploaded files are kept on a volume per service, and files already on your computer are not copied in. Real servers use this.
 - Back up the database volume and the `auth-files` volume, which holds the identity check keyring.
 - Cluster secrets are only encoded, not encrypted, unless your cluster turns on [encryption at rest](https://kubernetes.io/docs/tasks/administer-cluster/encrypt-data/).
 - In server mode the consoles are off and `/internal` paths are closed to the outside.
