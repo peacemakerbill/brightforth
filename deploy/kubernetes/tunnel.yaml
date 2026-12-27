@@ -1,0 +1,112 @@
+# Used when MODE=tunnel. Cloudflare sends every public hostname to http://gateway:8080, and the gateway picks the service.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gateway
+data:
+  default.conf: |
+    map $http_upgrade $connection_upgrade { default upgrade; '' close; }
+    map $host $backend {
+      app.__DOMAIN__        http://web.brightforth.svc.cluster.local:80;
+      auth.__DOMAIN__       http://auth.brightforth.svc.cluster.local:9101;
+      social.__DOMAIN__     http://social.brightforth.svc.cluster.local:9102;
+      messenger.__DOMAIN__  http://messenger.brightforth.svc.cluster.local:9103;
+      funding.__DOMAIN__    http://funding.brightforth.svc.cluster.local:9104;
+      wallet.__DOMAIN__     http://wallet.brightforth.svc.cluster.local:9105;
+      ai.__DOMAIN__         http://ai.brightforth.svc.cluster.local:9106;
+      hakikisha.__DOMAIN__  http://c2b-hakikisha.brightforth.svc.cluster.local:9110;
+      default               "";
+    }
+    server {
+      listen 8080;
+      server_tokens off;
+      resolver kube-dns.kube-system.svc.cluster.local valid=10s;
+      client_max_body_size 100m;
+      # Paths the services use among themselves stay inside the cluster.
+      location ~* ^/internal { return 404; }
+      location / {
+        if ($backend = "") { return 404; }
+        proxy_pass $backend;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection $connection_upgrade;
+        proxy_set_header X-Forwarded-For $http_cf_connecting_ip;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_request_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  labels: {app: gateway}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: gateway}
+  template:
+    metadata:
+      labels: {app: gateway}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 101}
+      containers:
+        - name: gateway
+          image: nginxinc/nginx-unprivileged:1.27-alpine
+          ports:
+            - {containerPort: 8080}
+          volumeMounts:
+            - {name: config, mountPath: /etc/nginx/conf.d}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: config
+          configMap: {name: gateway}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+spec:
+  selector: {app: gateway}
+  ports:
+    - {port: 8080, targetPort: 8080}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  labels: {app: cloudflared}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: cloudflared}
+  template:
+    metadata:
+      labels: {app: cloudflared}
+    spec:
+      enableServiceLinks: false
+      automountServiceAccountToken: false
+      securityContext: {runAsNonRoot: true, runAsUser: 65532}
+      containers:
+        - name: cloudflared
+          image: cloudflare/cloudflared:latest
+          args: [tunnel, --no-autoupdate, run]
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom: {secretKeyRef: {name: tunnel, key: TUNNEL_TOKEN}}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {memory: 256Mi}

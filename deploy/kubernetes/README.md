@@ -41,6 +41,41 @@ For real money, use a managed database: set `MONGO=env` and put its address in e
 
 <img src="../../docs/assets/divider.svg" width="100%" alt="">
 
+## <img src="../../docs/assets/icons/cloud.svg" width="22" height="22" alt="">&nbsp;Public from your own server with a Cloudflare Tunnel
+
+No public IP or open router ports are needed. Your domain must be in Cloudflare.
+
+1. In the Cloudflare dashboard open Zero Trust, Networks, Tunnels. Create a tunnel and copy its token.
+2. In that tunnel add a public hostname for each of `app`, `auth`, `social`, `messenger`, `funding`, `wallet`, `ai` and `hakikisha`. Every one points to `http://gateway:8080`.
+3. On the server, in `deploy/kubernetes`: copy `tunnel.env.example` to `tunnel.env` and paste the token. Create `settings.local.conf` with `MODE=tunnel` and `DOMAIN=your-domain`.
+4. Use production values in each `.env`. For calls set the LiveKit Cloud values in the messenger `.env` (see its `.env.example`).
+5. Run `bash k8s.sh cluster`, `bash k8s.sh build`, then `bash k8s.sh up`.
+
+| Limit | How it is handled |
+|---|---|
+| Requests over 100 MB are refused on Free and Pro | The app sends files over 50 MB in 8 MB pieces |
+| Calls cannot pass through the tunnel | Use LiveKit Cloud |
+| Power or internet cuts | The cluster restarts by itself. Use a UPS, and keep backups off the server |
+| A request must answer within about 2 minutes | Not handled: very long video edits can fail |
+
+**After a restart**, MongoDB on the server must start after Docker when it listens on the cluster address:
+
+```bash
+sudo mkdir -p /etc/systemd/system/mongod.service.d
+printf '[Unit]\nAfter=docker.service\nWants=docker.service\n[Service]\nRestart=on-failure\nRestartSec=5\n' | sudo tee /etc/systemd/system/mongod.service.d/docker.conf
+sudo systemctl daemon-reload
+sudo systemctl enable docker mongod
+```
+
+**Back up** every night, and copy the result to another machine:
+
+```bash
+mongodump --uri "mongodb://localhost:27017/?directConnection=true" --archive="$HOME/brightforth-$(date +%F).gz" --gzip
+tar -czf "$HOME/brightforth-files-$(date +%F).tar.gz" -C "$HOME/MyProjects/file-storage" BrightForth
+```
+
+<img src="../../docs/assets/divider.svg" width="100%" alt="">
+
 ## <img src="../../docs/assets/icons/sliders.svg" width="22" height="22" alt="">&nbsp;Commands
 
 | Command | What it does |

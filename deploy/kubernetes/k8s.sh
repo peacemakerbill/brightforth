@@ -9,6 +9,8 @@ SERVICES=(auth social messenger funding wallet ai c2b-hakikisha)
 MODE=local DOMAIN=example.com ISSUER=letsencrypt IMAGE_PREFIX=brightforth TAG=local MONGO=cluster LIVEKIT=yes FILES=cluster FILES_DIR=
 # shellcheck source=/dev/null
 source "$HERE/settings.conf"
+# shellcheck source=/dev/null
+[ ! -f "$HERE/settings.local.conf" ] || source "$HERE/settings.local.conf"
 
 # Empty means the whole platform.
 ONLY=""
@@ -35,21 +37,21 @@ files_dir() {
   echo "${dir%/}"
 }
 check_mode() {
-  case "$FILES" in cluster) ;; computer) [ "$MODE" = local ] || die "FILES=computer only works with MODE=local. Set FILES=cluster" ;;
+  case "$FILES" in cluster) ;; computer) [ "$MODE" != server ] || die "FILES=computer does not work with MODE=server. Set FILES=cluster" ;;
     *) die "FILES in settings.conf is computer or cluster" ;; esac
-  case "$MODE" in local) ;; server) [ "$DOMAIN" != example.com ] || die "Set DOMAIN in settings.conf" ;;
-    *) die "MODE in settings.conf is local or server" ;; esac
+  case "$MODE" in local) ;; server|tunnel) [ "$DOMAIN" != example.com ] || die "Set DOMAIN in settings.local.conf" ;;
+    *) die "MODE is local, server or tunnel" ;; esac
 }
 livekit_on() {
   local f; f="$(repo messenger)/.env"
-  [ "$LIVEKIT" = yes ] && [ -f "$f" ] && [ -n "$(env_value "$f" LIVEKIT_API_KEY)" ] && [ -n "$(env_value "$f" LIVEKIT_API_SECRET)" ]
+  [ "$MODE" != tunnel ] && [ "$LIVEKIT" = yes ] && [ -f "$f" ] && [ -n "$(env_value "$f" LIVEKIT_API_KEY)" ] && [ -n "$(env_value "$f" LIVEKIT_API_SECRET)" ]
 }
 
 # A local cluster that can see the files folder. The folder has to be named when the cluster is made.
 cluster() {
   need kind; need docker; check_mode
   ! kind get clusters 2>/dev/null | grep -qx brightforth || die "The cluster exists already. Remove it first: kind delete cluster --name brightforth"
-  if [ "$FILES" != computer ]; then kind create cluster --name brightforth; return; fi
+  if [ "$FILES" != computer ]; then kind create cluster --name brightforth; restart_at_boot; return; fi
   local dir; dir="$(files_dir)"
   mkdir -p "$dir"
   kind create cluster --name brightforth --config - <<YAML
@@ -61,7 +63,10 @@ nodes:
       - hostPath: $dir
         containerPath: $dir
 YAML
+  restart_at_boot
 }
+# So the platform comes back by itself after a power cut or restart.
+restart_at_boot() { docker update --restart unless-stopped brightforth-control-plane >/dev/null; }
 
 # With FILES=computer the services use your folder, at the same path, and run as you so the files stay yours.
 use_my_files() {
@@ -90,7 +95,7 @@ build() {
   [ -z "$ONLY" ] || { load; return; }
   echo "building the web app"
   local defines=()
-  if [ "$MODE" = server ]; then
+  if [ "$MODE" != local ]; then
     local pair
     for pair in AUTH_URL:auth SOCIAL_URL:social MESSENGER_URL:messenger FUNDING_URL:funding WALLET_URL:wallet AI_URL:ai HAKIKISHA_URL:hakikisha; do
       defines+=("--dart-define=${pair%%:*}=https://${pair##*:}.$DOMAIN")
@@ -138,6 +143,12 @@ secrets() {
     k create secret generic livekit-keys --from-env-file=<(printf 'LIVEKIT_KEYS=%s: %s\n' "$(env_value "$f" LIVEKIT_API_KEY)" "$(env_value "$f" LIVEKIT_API_SECRET)") \
       --dry-run=client -o yaml | k apply -f - >/dev/null
   fi
+  if [ "$MODE" = tunnel ]; then
+    local t="$HERE/tunnel.env"
+    [ -f "$t" ] && [ -n "$(env_value "$t" TUNNEL_TOKEN)" ] || die "Put the Cloudflare tunnel token in $t (see tunnel.env.example)"
+    git -C "$HERE" check-ignore -q tunnel.env || die "$t is not ignored by git. Fix that first"
+    k create secret generic tunnel --from-env-file="$t" --dry-run=client -o yaml | k apply -f - >/dev/null
+  fi
   echo "secrets set from the .env files"
 }
 
@@ -151,12 +162,14 @@ urls() {
       opts+=("--from-literal=MONGODB_URI=mongodb://mongo:27017/$db?replicaSet=rs0")
     fi
     if [ $s = auth ] && k get secret auth-firebase >/dev/null 2>&1; then opts+=(--from-literal=FIREBASE_CREDENTIALS_FILE=/app/secrets/firebase.json); fi
-    if [ "$MODE" = server ]; then
+    if [ "$MODE" != local ]; then
       opts+=("--from-literal=ALLOWED_ORIGINS=$app" --from-literal=CONSOLE_ENABLED=false --from-literal=SERVER_FORWARD_HEADERS_STRATEGY=native)
       case $s in
         auth) opts+=("--from-literal=AUTH_PUBLIC_URL=https://auth.$DOMAIN" "--from-literal=APP_WEB_URL=$app" "--from-literal=PASSKEY_RP_ID=$DOMAIN") ;;
         messenger) opts+=("--from-literal=STORAGE_PUBLIC_BASE_URL=https://messenger.$DOMAIN" "--from-literal=CALLS_LINK_BASE_URL=$app/#/call"
-                     "--from-literal=GROUP_INVITE_BASE_URL=$app/#/join" "--from-literal=LIVEKIT_URL=wss://calls.$DOMAIN") ;;
+                     "--from-literal=GROUP_INVITE_BASE_URL=$app/#/join")
+                   # Without its own LiveKit the address in the messenger .env is used.
+                   if [ "$MODE" = server ] && livekit_on; then opts+=("--from-literal=LIVEKIT_URL=wss://calls.$DOMAIN"); fi ;;
         wallet) opts+=("--from-literal=PUBLIC_URL=https://wallet.$DOMAIN" "--from-literal=FRONTEND_URL=$app" "--from-literal=APP_URL=$app"
                      "--from-literal=CORS_ALLOWED_ORIGINS=$app" "--from-literal=APP_OPEN_URL=https://auth.$DOMAIN/api/v1/auth/open") ;;
       esac
@@ -179,16 +192,21 @@ up() {
   render | kubectl apply -f -
   if [[ " ${SERVICES[*]} " != *" messenger "* ]]; then :; elif livekit_on; then k apply -f "$HERE/livekit/livekit.yaml"; else echo "calls: LiveKit is not being run"; fi
   if [ "$MODE" = server ]; then sed "s/__DOMAIN__/$DOMAIN/g; s/__ISSUER__/$ISSUER/g" "$HERE/ingress.yaml" | k apply -f -; fi
+  if [ "$MODE" = tunnel ] && [ -z "$ONLY" ]; then
+    sed "s/__DOMAIN__/$DOMAIN/g" "$HERE/tunnel.yaml" | k apply -f -
+    k rollout restart deployment/gateway deployment/cloudflared >/dev/null
+  fi
   # Restarted so that a changed .env or a newly built image is picked up.
   local s
   for s in $(targets); do k rollout restart "deployment/$s" >/dev/null; done
   for s in $(targets); do k rollout status "deployment/$s" --timeout=600s || die "$s did not start. See: bash k8s.sh logs $s"; done
-  if [ -n "$ONLY" ]; then echo "$ONLY is running"; elif [ "$MODE" = server ]; then echo "Open https://app.$DOMAIN"; else echo "Now run: bash k8s.sh forward"; fi
+  if [ -n "$ONLY" ]; then echo "$ONLY is running"; elif [ "$MODE" != local ]; then echo "Open https://app.$DOMAIN"; else echo "Now run: bash k8s.sh forward"; fi
 }
 
 # The same addresses as ./dev.sh, so the app and the consoles work unchanged. Stop ./dev.sh first.
 forward() {
   need kubectl
+  [ "$MODE" = local ] || die "forward is for MODE=local. Open https://app.$DOMAIN"
   local pids=() x
   trap 'kill "${pids[@]}" 2>/dev/null || true' EXIT INT TERM
   for x in auth:9101:9101 social:9102:9102 messenger:9103:9103 funding:9104:9104 wallet:9105:9105 ai:9106:9106 c2b-hakikisha:9110:9110 web:2000:80; do

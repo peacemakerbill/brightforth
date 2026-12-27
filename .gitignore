@@ -2,3 +2,5 @@
 .env.*
 !.env.example
 logs/
+deploy/kubernetes/tunnel.env
+deploy/kubernetes/settings.local.conf
